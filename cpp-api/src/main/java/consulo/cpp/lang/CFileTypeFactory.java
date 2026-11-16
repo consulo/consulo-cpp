@@ -30,9 +30,9 @@ public class CFileTypeFactory extends FileTypeFactory {
     @Override
     public void createFileTypes(@Nonnull FileTypeConsumer consumer) {
         consumer.consume(CSourceFileType.INSTANCE);
-        consumer.consume(CPPSourceFileType.INSTANCE);
+        consumer.consume(CPPSourceFileType.INSTANCE, "cpp;cc;cxx;c++;cp");
 
         consumer.consume(CHeaderFileType.INSTANCE);
-        consumer.consume(CPPHeaderFileType.INSTANCE);
+        consumer.consume(CPPHeaderFileType.INSTANCE, "hpp;hh;hxx;h++;inl;tcc;ipp");
     }
 }
