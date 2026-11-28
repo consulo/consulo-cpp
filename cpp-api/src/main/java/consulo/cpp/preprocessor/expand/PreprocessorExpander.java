@@ -6,19 +6,10 @@ import consulo.cpp.moduleAware.CIncludeWalker;
 import consulo.cpp.preprocessor.CPreprocessorLanguage;
 import consulo.cpp.preprocessor.psi.*;
 import consulo.cpp.preprocessor.psi.impl.visitor.CPreprocessorRecursiveElementVisitor;
-import consulo.cpp.preprocessor.psi.stub.CPreprocessorDirectiveStub;
-import consulo.cpp.preprocessor.psi.stub.CPreprocessorFileStub;
-import consulo.language.psi.stub.StubElement;
-import consulo.cpp.preprocessor.psi.stub.CPreprocessorIfBodyStub;
-import consulo.cpp.preprocessor.psi.stub.CPreprocessorIfBlockStub;
 import consulo.document.util.TextRange;
 import consulo.language.ast.IElementType;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
-import consulo.language.psi.stub.ObjectStubTree;
-import consulo.language.psi.stub.Stub;
-import consulo.language.psi.stub.StubTreeLoader;
-import consulo.project.Project;
 import consulo.util.dataholder.Key;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.virtualFileSystem.light.LightVirtualFileBase;
@@ -355,18 +346,8 @@ public class PreprocessorExpander {
 
     private void expandIncluded(VirtualFile includedVFile) {
 
-        // Prefer stubs — safe during indexing, no cascading PSI loads
-        Project project = myPreprocessorFile.getProject();
-        ObjectStubTree<?> stubTree = StubTreeLoader.getInstance().readOrBuild(project, includedVFile, null);
-        if (stubTree != null) {
-            Stub root = stubTree.getRoot();
-            if (root instanceof CPreprocessorFileStub) {
-                processDefinesFromFileStub((CPreprocessorFileStub) root, includedVFile);
-                return;
-            }
-        }
-
-        // Fall back to full PSI loading (e.g. during editing before stubs are built)
+        // the preprocessor tree of the header, never its C tree: parsing that would expand its own includes, and so on
+        // through every header it reaches
         PsiFile includedPsiFile = myPreprocessorFile.getManager().findFile(includedVFile);
         if (includedPsiFile == null) {
             return;
@@ -397,48 +378,7 @@ public class PreprocessorExpander {
     }
 
     /**
-     * Walk the direct stub children of a preprocessor file stub and collect
-     * macro definitions into {@link #myDefines}, recursively following any
-     * {@code #include} stubs for transitive header chains.
-     *
-     * @param fileStub      the root stub of the included file
-     * @param includedVFile the virtual file that owns {@code fileStub} (used to
-     *                      resolve relative paths in transitive {@code #include}s)
-     */
-    private void processDefinesFromFileStub(@NotNull CPreprocessorFileStub fileStub,
-                                            @NotNull VirtualFile includedVFile) {
-        processStubChildren(fileStub, includedVFile.getParent());
-    }
-
-    /**
-     * Walks a stub subtree applying its directives in order. Conditionals are evaluated against the defines
-     * gathered so far and only the active branch is descended into, so a header contributes the defines of the
-     * branch that is really compiled rather than of every branch it contains.
-     */
-    private void processStubChildren(@NotNull StubElement<?> parent, @Nullable VirtualFile dir) {
-        HeaderContext context = new HeaderContext(dir);
-        for (StubElement<?> child : parent.getChildrenStubs()) {
-            if (child instanceof CPreprocessorDirectiveStub directive) {
-                directive.expand(context);
-            }
-            else if (child instanceof CPreprocessorIfBlockStub) {
-                CPreprocessorIfBlockStub block = (CPreprocessorIfBlockStub) child;
-                String name = block.getVariableName();
-                boolean defined = name != null && myDefines.containsKey(name);
-                boolean thenActive = defined != block.isReverted();
-
-                for (StubElement<?> body : block.getChildrenStubs()) {
-                    if (body instanceof CPreprocessorIfBodyStub
-                        && ((CPreprocessorIfBodyStub) body).isElseBody() != thenActive) {
-                        processStubChildren(body, dir);
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Defines and undefines shared by both contexts.
+     * Defines and undefines, as the directives of the file apply them.
      */
     private abstract class BaseContext implements CPreprocessorExpandContext {
         @Override
@@ -489,42 +429,34 @@ public class PreprocessorExpander {
         }
     }
 
-    /**
-     * Directives of an included header, applied from its stubs: only their effect on the macros matters.
-     */
-    private final class HeaderContext extends BaseContext {
-        private final @Nullable VirtualFile myDirectory;
-
-        private HeaderContext(@Nullable VirtualFile directory) {
-            myDirectory = directory;
-        }
-
-        @Override
-        public void removeFromSource(TextRange range) {
-        }
-
-        @Override
-        public void include(String path, boolean system) {
-            if (system) {
-                processIndependInclude(path);
-            }
-            else if (myDirectory != null) {
-                processIncludeFromDir(path, myDirectory);
-            }
-        }
-    }
-
     // -----------------------------------------------------------------------
     // Public API
     // -----------------------------------------------------------------------
 
     /**
-     * Defines given as text - by the module, or predefined by the language version - are object-like macros.
+     * Defines given as text - by the module, or predefined by the language version. A name with parameters - the
+     * {@code IMPLEMENT_SIGNING_KEY_REGISTRATION()} of {@code -D'IMPLEMENT_SIGNING_KEY_REGISTRATION()='} - is a
+     * function-like macro, any other an object-like one.
      */
     private static Map<String, ExpandedMacro> seedMacros(CLanguageVersion languageVersion, Map<String, String> seedDefines) {
         Map<String, ExpandedMacro> macros = new LinkedHashMap<>();
         for (Map.Entry<String, String> seed : seedDefines.entrySet()) {
-            macros.put(seed.getKey(), new ExpandedMacro(languageVersion, seed.getKey(), null, null, seed.getValue()));
+            String key = seed.getKey();
+            int open = key.indexOf('(');
+            if (open > 0 && key.endsWith(")")) {
+                String name = key.substring(0, open).trim();
+                List<String> parameters = new ArrayList<>();
+                String list = key.substring(open + 1, key.length() - 1).trim();
+                if (!list.isEmpty()) {
+                    for (String parameter : list.split(",")) {
+                        parameters.add(parameter.trim());
+                    }
+                }
+                macros.put(name, new ExpandedMacro(languageVersion, name, parameters, null, seed.getValue()));
+            }
+            else {
+                macros.put(key, new ExpandedMacro(languageVersion, key, null, null, seed.getValue()));
+            }
         }
         return macros;
     }

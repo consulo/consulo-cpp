@@ -16,6 +16,9 @@
 
 package consulo.cpp.lang.psi.impl;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+import consulo.language.psi.stub.IStubElementType;
+
 import consulo.language.ast.ASTNode;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiElementVisitor;
@@ -30,11 +33,15 @@ import consulo.cpp.lang.psi.visitor.CPsiElementVisitor;
  * @author VISTALL
  * @date 17:41/14.12.2011
  */
-public class CPsiEnumImpl extends CPsiNamedElementBaseImpl implements CPsiEnum
+public class CPsiEnumImpl extends CPsiNamedStubElementImpl implements CPsiEnum
 {
 	public CPsiEnumImpl(@org.jetbrains.annotations.NotNull ASTNode node)
 	{
 		super(node);
+	}
+
+	public CPsiEnumImpl(CDeclarationStub stub, IStubElementType nodeType) {
+		super(stub, nodeType);
 	}
 
 	@Override

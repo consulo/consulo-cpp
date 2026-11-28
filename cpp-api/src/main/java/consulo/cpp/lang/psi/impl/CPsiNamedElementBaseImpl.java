@@ -19,11 +19,9 @@ import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.access.RequiredWriteAction;
 import consulo.cpp.lang.psi.CPsiNameElementOwner;
 import consulo.cpp.lang.psi.resolve.CDeclarations;
-import consulo.cpp.lang.psi.resolve.CMacroArguments;
 import consulo.language.ast.ASTNode;
 import consulo.language.impl.ast.LeafElement;
 import consulo.language.psi.PsiElement;
-import consulo.language.psi.scope.LocalSearchScope;
 import consulo.content.scope.SearchScope;
 import consulo.language.util.IncorrectOperationException;
 import org.jspecify.annotations.Nullable;
@@ -62,20 +60,13 @@ public class CPsiNamedElementBaseImpl extends CPsiElementBaseImpl implements CPs
     @RequiredReadAction
     @Override
     public int getTextOffset() {
-        PsiElement identifier = getNameIdentifier();
-        if (identifier != null && identifier.getTextLength() > 0) {
-            return identifier.getTextOffset();
-        }
-        // a name a macro made from its argument - DECLARE(int, counter): where the argument is written
-        int written = identifier == null ? -1 : CMacroArguments.offsetWritten(identifier);
-        return written >= 0 ? written : super.getTextOffset();
+        return CDeclarationPsi.textOffset(this, getNameIdentifier(), super.getTextOffset());
     }
 
     @RequiredReadAction
     @Override
     public SearchScope getUseScope() {
-        PsiElement owner = CDeclarations.localOwner(this);
-        return owner != null ? new LocalSearchScope(owner) : super.getUseScope();
+        return CDeclarationPsi.useScope(this, super.getUseScope());
     }
 
     /**

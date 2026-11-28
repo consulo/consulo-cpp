@@ -9,6 +9,7 @@ module consulo.cpp.api
     requires transitive consulo.language.editor.api;
 
     exports consulo.cpp.api.icon;
+    exports consulo.cpp.compiler;
     exports consulo.cpp.config;
     exports consulo.cpp.lang;
     exports consulo.cpp.lang.editor;
@@ -20,6 +21,7 @@ module consulo.cpp.api
     exports consulo.cpp.lang.psi;
     exports consulo.cpp.lang.psi.impl;
     exports consulo.cpp.lang.psi.resolve;
+    exports consulo.cpp.lang.psi.stub;
     exports consulo.cpp.lang.psi.visitor;
     exports consulo.cpp.lang.version;
     exports consulo.cpp.module.extension;

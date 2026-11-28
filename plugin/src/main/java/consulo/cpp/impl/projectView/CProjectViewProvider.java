@@ -18,14 +18,12 @@ package consulo.cpp.impl.projectView;
 
 import consulo.annotation.component.ExtensionImpl;
 import consulo.application.dumb.DumbAware;
-import consulo.cpp.impl.projectView.node.CClassTreeNode;
 import consulo.cpp.impl.projectView.node.CFileTreeNode;
 import consulo.language.psi.PsiElement;
 import consulo.project.ui.view.tree.AbstractTreeNode;
 import consulo.project.ui.view.tree.SelectableTreeStructureProvider;
 import consulo.project.ui.view.tree.ViewSettings;
 import org.jetbrains.annotations.Nullable;
-import consulo.cpp.lang.psi.CPsiClass;
 import consulo.cpp.lang.psi.CPsiFile;
 
 import java.util.ArrayList;
@@ -38,17 +36,14 @@ import java.util.List;
  */
 @ExtensionImpl
 public class CProjectViewProvider implements SelectableTreeStructureProvider, DumbAware {
+    /**
+     * The file itself: a node is chosen without its tree, which for a file of a large project - an Unreal one includes
+     * thousands of headers - takes as long as parsing it.
+     */
     @Nullable
     @Override
     public PsiElement getTopLevelElement(PsiElement element) {
-        if (element instanceof CPsiFile) {
-            CPsiClass clazz = CProjectViewUtil.findSingleClass(((CPsiFile) element));
-            if (clazz != null) {
-                return clazz;
-            }
-            return element;
-        }
-        return null;
+        return element instanceof CPsiFile ? element : null;
     }
 
     @Override
@@ -58,15 +53,9 @@ public class CProjectViewProvider implements SelectableTreeStructureProvider, Du
         for (AbstractTreeNode<?> child : children) {
             Object childValue = child.getValue();
 
-            if (childValue instanceof CPsiFile) {
-                CPsiFile file = (CPsiFile) childValue;
-                CPsiClass clazz = CProjectViewUtil.findSingleClass(((CPsiFile) childValue));
-                if (clazz != null) {
-                    result.add(new CClassTreeNode(file.getProject(), clazz, settings));
-                }
-                else {
-                    result.add(new CFileTreeNode(file.getProject(), file, settings));
-                }
+            // a file node, its declarations listed when it is expanded: showing a folder parses none of its files
+            if (childValue instanceof CPsiFile file) {
+                result.add(new CFileTreeNode(file.getProject(), file, settings));
             }
             else {
                 result.add(child);

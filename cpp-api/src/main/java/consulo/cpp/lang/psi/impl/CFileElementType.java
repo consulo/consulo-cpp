@@ -22,10 +22,11 @@ import consulo.language.impl.psi.template.TemplateDataElementType;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiManager;
+import consulo.cpp.lang.psi.CElementTypes;
+import consulo.language.psi.stub.DefaultStubBuilder;
 import consulo.language.psi.stub.IStubFileElementType;
 import consulo.language.psi.stub.IndexingDataKeys;
 import consulo.language.psi.stub.PsiFileStub;
-import consulo.language.psi.stub.PsiFileStubImpl;
 import consulo.language.psi.stub.StubBuilder;
 import consulo.language.psi.stub.StubElement;
 import consulo.language.util.CharTable;
@@ -51,23 +52,23 @@ public class CFileElementType extends IStubFileElementType<PsiFileStub<PsiFile>>
     }
 
     /**
-     * The C tree has no stubs of its own - only the file's - so building them needs no parse. The default builder parses
-     * the file to walk a tree without stub elements, and that parse expands every macro and follows every include:
-     * indexing the thousands of headers of a system include directory would do all of it for nothing.
+     * The declarations outside function bodies have stubs, for Go to Class, Go to Symbol and the project view to read
+     * without parsing. Building them parses the file - expanding its macros, following its includes - as indexing its
+     * declarations needs; the bodies of functions are not walked.
      */
     @Override
     public StubBuilder getBuilder() {
-        return new StubBuilder() {
-            @Override
-            public StubElement buildStubTree(PsiFile file) {
-                return new PsiFileStubImpl<>(file);
-            }
-
+        return new DefaultStubBuilder() {
             @Override
             public boolean skipChildProcessingWhenBuildingStubs(ASTNode parent, ASTNode node) {
-                return true;
+                return parent.getElementType() == CElementTypes.CODE_BLOCK;
             }
         };
+    }
+
+    @Override
+    public int getStubVersion() {
+        return 4;
     }
 
     @Override

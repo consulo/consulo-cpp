@@ -5,6 +5,7 @@
 module consulo.cpp {
     requires consulo.application.api;
     requires consulo.color.scheme.api;
+    requires consulo.ide.api;
     requires consulo.language.api;
     requires consulo.language.editor.api;
     requires consulo.language.editor.refactoring.api;

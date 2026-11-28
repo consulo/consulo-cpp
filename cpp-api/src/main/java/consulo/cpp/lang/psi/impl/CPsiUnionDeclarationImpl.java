@@ -16,6 +16,9 @@
 
 package consulo.cpp.lang.psi.impl;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+import consulo.language.psi.stub.IStubElementType;
+
 import consulo.language.psi.PsiReference;
 import java.util.List;
 import java.util.ArrayList;
@@ -38,9 +41,13 @@ import consulo.cpp.lang.psi.CPsiUnionDeclaration;
  * @author VISTALL
  * @since 2026-03-20
  */
-public class CPsiUnionDeclarationImpl extends CPsiNamedElementBaseImpl implements CPsiUnionDeclaration {
+public class CPsiUnionDeclarationImpl extends CPsiNamedStubElementImpl implements CPsiUnionDeclaration {
     public CPsiUnionDeclarationImpl(@NotNull ASTNode node) {
         super(node);
+    }
+
+    public CPsiUnionDeclarationImpl(CDeclarationStub stub, IStubElementType nodeType) {
+        super(stub, nodeType);
     }
 
     @Override

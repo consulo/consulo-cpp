@@ -16,6 +16,8 @@
 
 package consulo.cpp.lang.psi;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStubElementType;
+
 import consulo.language.ast.IElementType;
 import consulo.cpp.lang.psi.impl.*;
 
@@ -52,7 +54,7 @@ public interface CElementTypes {
         new CElementType(CPsiCaseStatement.class.getSimpleName(), CPsiCaseStatementImpl::new);
 
     IElementType CLASS =
-        new CElementType(CPsiClass.class.getSimpleName(), CPsiClassImpl::new);
+        new CDeclarationStubElementType(CPsiClass.class.getSimpleName(), CPsiClassImpl::new, CPsiClassImpl::new, true, true);
 
     IElementType CODE_BLOCK =
         new CElementType(CPsiCodeBlock.class.getSimpleName(), CPsiCodeBlockImpl::new);
@@ -67,16 +69,16 @@ public interface CElementTypes {
         new CElementType(CPsiContinueStatement.class.getSimpleName(), CPsiContinueStatementImpl::new);
 
     IElementType DECLARATION =
-        new CElementType(CPsiDeclaration.class.getSimpleName(), CPsiDeclarationImpl::new);
+        new CDeclarationStubElementType(CPsiDeclaration.class.getSimpleName(), CPsiDeclarationImpl::new, CPsiDeclarationImpl::new, false, false);
 
     IElementType DECLARATION_CONSTRUCTOR =
-        new CElementType(CPsiDeclarationConstructor.class.getSimpleName(), CPsiDeclarationConstructorImpl::new);
+        new CDeclarationStubElementType(CPsiDeclarationConstructor.class.getSimpleName(), CPsiDeclarationConstructorImpl::new, CPsiDeclarationConstructorImpl::new, false, false);
 
     IElementType DECLARATION_FIELD =
-        new CElementType(CPsiDeclarationField.class.getSimpleName(), CPsiDeclarationFieldImpl::new);
+        new CDeclarationStubElementType(CPsiDeclarationField.class.getSimpleName(), CPsiDeclarationFieldImpl::new, CPsiDeclarationFieldImpl::new, false, false);
 
     IElementType DECLARATION_METHOD =
-        new CElementType(CPsiDeclarationMethod.class.getSimpleName(), CPsiDeclarationMethodImpl::new);
+        new CDeclarationStubElementType(CPsiDeclarationMethod.class.getSimpleName(), CPsiDeclarationMethodImpl::new, CPsiDeclarationMethodImpl::new, false, false);
 
     IElementType DEFAULT_STATEMENT =
         new CElementType(CPsiDefaultStatement.class.getSimpleName(), CPsiDefaultStatementImpl::new);
@@ -88,16 +90,16 @@ public interface CElementTypes {
         new CElementType(CPsiDoubleColonTypeRef.class.getSimpleName(), CPsiDoubleColonTypeRefImpl::new);
 
     IElementType ENUM =
-        new CElementType(CPsiEnum.class.getSimpleName(), CPsiEnumImpl::new);
+        new CDeclarationStubElementType(CPsiEnum.class.getSimpleName(), CPsiEnumImpl::new, CPsiEnumImpl::new, true, true);
 
     IElementType ENUM_CONSTANT =
-        new CElementType(CPsiEnumConstant.class.getSimpleName(), CPsiEnumConstantImpl::new);
+        new CDeclarationStubElementType(CPsiEnumConstant.class.getSimpleName(), CPsiEnumConstantImpl::new, CPsiEnumConstantImpl::new, false, false);
 
     IElementType EXPRESSION_STATEMENT =
         new CElementType(CPsiExpressionStatement.class.getSimpleName(), CPsiExpressionStatementImpl::new);
 
     IElementType FIELD =
-        new CElementType(CPsiField.class.getSimpleName(), CPsiFieldImpl::new);
+        new CDeclarationStubElementType(CPsiField.class.getSimpleName(), CPsiFieldImpl::new, CPsiFieldImpl::new, false, false);
 
     IElementType FOR_STATEMENT =
         new CElementType(CPsiForStatement.class.getSimpleName(), CPsiForStatementImpl::new);
@@ -109,7 +111,7 @@ public interface CElementTypes {
         new CElementType(CPsiIfStatement.class.getSimpleName(), CPsiIfStatementImpl::new);
 
     IElementType IMPLEMENTING_METHOD =
-        new CElementType(CPsiImplementingMethod.class.getSimpleName(), CPsiImplementingMethodImpl::new);
+        new CDeclarationStubElementType(CPsiImplementingMethod.class.getSimpleName(), CPsiImplementingMethodImpl::new, CPsiImplementingMethodImpl::new, false, false);
 
     IElementType INDEXED_PROPERTY_ACCESS_EXPRESSION =
         new CElementType(CPsiIndexedPropertyAccessExpression.class.getSimpleName(), CPsiIndexedPropertyAccessExpressionImpl::new);
@@ -130,7 +132,7 @@ public interface CElementTypes {
         new CElementType(CPsiModifierList.class.getSimpleName(), CPsiModifierListImpl::new);
 
     IElementType NAMESPACE_DECLARATION =
-        new CElementType(CPsiNamespaceDeclaration.class.getSimpleName(), CPsiNamespaceDeclarationImpl::new);
+        new CDeclarationStubElementType(CPsiNamespaceDeclaration.class.getSimpleName(), CPsiNamespaceDeclarationImpl::new, CPsiNamespaceDeclarationImpl::new, false, true);
 
     IElementType NEW_EXPRESSION =
         new CElementType(CPsiNewExpression.class.getSimpleName(), CPsiNewExpressionImpl::new);
@@ -160,7 +162,7 @@ public interface CElementTypes {
         new CElementType(CPsiSizeofExpression.class.getSimpleName(), CPsiSizeofExpressionImpl::new);
 
     IElementType STRUCT_DECLARATION =
-        new CElementType(CPsiStructDeclaration.class.getSimpleName(), CPsiStructDeclarationImpl::new);
+        new CDeclarationStubElementType(CPsiStructDeclaration.class.getSimpleName(), CPsiStructDeclarationImpl::new, CPsiStructDeclarationImpl::new, true, true);
 
     IElementType SUPER_CLASS =
         new CElementType(CPsiSuperClass.class.getSimpleName(), CPsiSuperClassImpl::new);
@@ -172,13 +174,13 @@ public interface CElementTypes {
         new CElementType(CPsiSwitchStatement.class.getSimpleName(), CPsiSwitchStatementImpl::new);
 
     IElementType TYPE_DECLARATION =
-        new CElementType(CPsiTypeDeclaration.class.getSimpleName(), CPsiTypeDeclarationImpl::new);
+        new CDeclarationStubElementType(CPsiTypeDeclaration.class.getSimpleName(), CPsiTypeDeclarationImpl::new, CPsiTypeDeclarationImpl::new, true, false);
 
     IElementType TYPE_REF =
         new CElementType(CPsiTypeRef.class.getSimpleName(), CPsiTypeRefImpl::new);
 
     IElementType UNION_DECLARATION =
-        new CElementType(CPsiUnionDeclaration.class.getSimpleName(), CPsiUnionDeclarationImpl::new);
+        new CDeclarationStubElementType(CPsiUnionDeclaration.class.getSimpleName(), CPsiUnionDeclarationImpl::new, CPsiUnionDeclarationImpl::new, true, true);
 
     IElementType WHILE_STATEMENT =
         new CElementType(CPsiWhileStatement.class.getSimpleName(), CPsiWhileStatementImpl::new);

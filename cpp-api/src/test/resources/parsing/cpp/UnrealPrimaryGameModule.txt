@@ -1,0 +1,245 @@
+FILE
+  PsiElement(OUTER)('#define UE_JOIN(A, B) A##B')
+  PsiWhiteSpace('\n')
+  PsiElement(OUTER)('#define TEXT(x) L##x')
+  PsiWhiteSpace('\n')
+  PsiElement(OUTER)('#define AUTORTFM_DISABLE')
+  PsiWhiteSpace('\n')
+  PsiElement(OUTER)('#define UE_STATIC_ASSERT_WARN(bExpression, Message) \\n\tstruct UE_JOIN(FStaticWarningMsg_, __LINE__) { \\n\t\t[[deprecated(Message)]] \\n\t\tstatic constexpr int condition(TStaticDeprecateExpression<true>) { return 1; } \\n\t\tstatic constexpr int condition(TStaticDeprecateExpression<false>) { return 1; } \\n\t}; \\n\tenum class UE_JOIN(EStaticWarningMsg_, __LINE__) { Value = UE_JOIN(FStaticWarningMsg_, __LINE__)::condition(TStaticDeprecateExpression<!(bExpression)>()) }')
+  PsiWhiteSpace('\n')
+  PsiElement(OUTER)('#define PER_MODULE_BOILERPLATE_ANYLINK(ModuleImplClass, ModuleName)')
+  PsiWhiteSpace('\n')
+  PsiElement(OUTER)('#define IMPLEMENT_MODULE( ModuleImplClass, ModuleName ) \\n\tAUTORTFM_DISABLE static IModuleInterface* Initialize##ModuleName##Module() \\n\t{ \\n\t\treturn new ModuleImplClass(); \\n\t} \\n\tstatic FModuleInitializerEntry ModuleName##InitializerEntry(TEXT(#ModuleName), Initialize##ModuleName##Module, TEXT(UE_MODULE_NAME)); \\n\textern "C" AUTORTFM_DISABLE void IMPLEMENT_MODULE_##ModuleName() { UE_STATIC_ASSERT_WARN(UE::Core::Private::ModuleNameEquals(#ModuleName, UE_MODULE_NAME ), "Module name mismatch (" #ModuleName " != " UE_MODULE_NAME ")."); } \\n\tPER_MODULE_BOILERPLATE_ANYLINK(ModuleImplClass, ModuleName)')
+  PsiWhiteSpace('\n')
+  PsiElement(OUTER)('#define IMPLEMENT_GAME_MODULE( ModuleImplClass, ModuleName ) \\n\tIMPLEMENT_MODULE( ModuleImplClass, ModuleName )')
+  PsiWhiteSpace('\n')
+  PsiElement(OUTER)('#define IMPLEMENT_TARGET_NAME_REGISTRATION() \\n\tstruct FTargetNameRegistration \\n\t{ \\n\t\tFTargetNameRegistration() \\n\t\t{ \\n\t\t\tFPlatformMisc::SetUBTTargetName(TEXT(UE_STRINGIZE(UE_TARGET_NAME))); \\n\t\t} \\n\t} GTargetNameRegistration;')
+  PsiWhiteSpace('\n')
+  PsiElement(OUTER)('#define IMPLEMENT_PRIMARY_GAME_MODULE( ModuleImplClass, ModuleName, GameName ) \\n\tIMPLEMENT_SIGNING_KEY_REGISTRATION() \\n\tIMPLEMENT_ENCRYPTION_KEY_REGISTRATION() \\n\tIMPLEMENT_TARGET_NAME_REGISTRATION() \\n\tIMPLEMENT_GAME_MODULE( ModuleImplClass, ModuleName )')
+  PsiWhiteSpace('\n\n')
+  CPsiDeclarationMethodImpl: IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, MmoClient, "MmoClient")
+    CPsiModifierListImpl: 
+      <empty list>
+    CPreprocessorMacroInvocation(IMPLEMENT_PRIMARY_GAME_MODULE)('IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, MmoClient, "MmoClient")')
+    ForeignLeaf(IDENTIFIER: IMPLEMENT_SIGNING_KEY_REGISTRATION)('IMPLEMENT_SIGNING_KEY_REGISTRATION')
+    CPsiParameterListImpl: 
+      ForeignLeaf(LPARENTH: ()('(')
+      ForeignLeaf(RPARENTH: ))(')')
+    PsiErrorElement:[consulo.cpp.CLocalize@semicolon.expected]
+      <empty list>
+  CPsiDeclarationMethodImpl: 
+    CPsiModifierListImpl: 
+      <empty list>
+    ForeignLeaf(IDENTIFIER: IMPLEMENT_ENCRYPTION_KEY_REGISTRATION)('IMPLEMENT_ENCRYPTION_KEY_REGISTRATION')
+    CPsiParameterListImpl: 
+      ForeignLeaf(LPARENTH: ()('(')
+      ForeignLeaf(RPARENTH: ))(')')
+    PsiErrorElement:[consulo.cpp.CLocalize@semicolon.expected]
+      <empty list>
+  CPsiFieldImpl: 
+    CPsiStructDeclarationImpl: 
+      ForeignLeaf(STRUCT_KEYWORD: struct)('struct')
+      ForeignLeaf(IDENTIFIER: FTargetNameRegistration)('FTargetNameRegistration')
+      ForeignLeaf(LBRACE: {)('{')
+      CPsiImplementingMethodImpl: 
+        CPsiModifierListImpl: 
+          <empty list>
+        ForeignLeaf(IDENTIFIER: FTargetNameRegistration)('FTargetNameRegistration')
+        CPsiParameterListImpl: 
+          ForeignLeaf(LPARENTH: ()('(')
+          ForeignLeaf(RPARENTH: ))(')')
+        CPsiCodeBlockImpl: 
+          ForeignLeaf(LBRACE: {)('{')
+          CPsiExpressionStatementImpl: 
+            CPsiCallExpressionImpl: 
+              CPsiReferenceExpressionImpl: 
+                CPsiReferenceExpressionImpl: 
+                  ForeignLeaf(IDENTIFIER: FPlatformMisc)('FPlatformMisc')
+                ForeignLeaf(DOUBLE_COLON: ::)('::')
+                ForeignLeaf(IDENTIFIER: SetUBTTargetName)('SetUBTTargetName')
+              CPsiArgumentListImpl: 
+                ForeignLeaf(LPARENTH: ()('(')
+                CPsiCallExpressionImpl: 
+                  CPsiReferenceExpressionImpl: 
+                    ForeignLeaf(IDENTIFIER: LUE_STRINGIZE)('LUE_STRINGIZE')
+                  CPsiArgumentListImpl: 
+                    ForeignLeaf(LPARENTH: ()('(')
+                    CPsiReferenceExpressionImpl: 
+                      ForeignLeaf(IDENTIFIER: UE_TARGET_NAME)('UE_TARGET_NAME')
+                    ForeignLeaf(RPARENTH: ))(')')
+                ForeignLeaf(RPARENTH: ))(')')
+            ForeignLeaf(SEMICOLON: ;)(';')
+          ForeignLeaf(RBRACE: })('}')
+      ForeignLeaf(RBRACE: })('}')
+    ForeignLeaf(IDENTIFIER: GTargetNameRegistration)('GTargetNameRegistration')
+    ForeignLeaf(SEMICOLON: ;)(';')
+  CPsiImplementingMethodImpl: 
+    CPsiModifierListImpl: 
+      ForeignLeaf(STATIC_KEYWORD: static)('static')
+    CPsiTypeRefImpl: 
+      ForeignLeaf(IDENTIFIER: IModuleInterface)('IModuleInterface')
+    ForeignLeaf(ASTERISK: *)('*')
+    ForeignLeaf(IDENTIFIER: InitializeMmoClientModule)('InitializeMmoClientModule')
+    CPsiParameterListImpl: 
+      ForeignLeaf(LPARENTH: ()('(')
+      ForeignLeaf(RPARENTH: ))(')')
+    CPsiCodeBlockImpl: 
+      ForeignLeaf(LBRACE: {)('{')
+      CPsiReturnStatementImpl: 
+        ForeignLeaf(RETURN_KEYWORD: return)('return')
+        CPsiNewExpressionImpl: 
+          ForeignLeaf(NEW_KEYWORD: new)('new')
+          CPsiTypeRefImpl: 
+            ForeignLeaf(IDENTIFIER: FDefaultGameModuleImpl)('FDefaultGameModuleImpl')
+          CPsiArgumentListImpl: 
+            ForeignLeaf(LPARENTH: ()('(')
+            ForeignLeaf(RPARENTH: ))(')')
+        ForeignLeaf(SEMICOLON: ;)(';')
+      ForeignLeaf(RBRACE: })('}')
+  CPsiFieldImpl: 
+    CPsiModifierListImpl: 
+      ForeignLeaf(STATIC_KEYWORD: static)('static')
+    CPsiTypeRefImpl: 
+      ForeignLeaf(IDENTIFIER: FModuleInitializerEntry)('FModuleInitializerEntry')
+    ForeignLeaf(IDENTIFIER: MmoClientInitializerEntry)('MmoClientInitializerEntry')
+    CPsiArgumentListImpl: 
+      ForeignLeaf(LPARENTH: ()('(')
+      CPsiLiteralExpressionImpl: 
+        ForeignLeaf(STRING_LITERAL: L"MmoClient")('L"MmoClient"')
+      ForeignLeaf(COMMA: ,)(',')
+      CPsiReferenceExpressionImpl: 
+        ForeignLeaf(IDENTIFIER: InitializeMmoClientModule)('InitializeMmoClientModule')
+      ForeignLeaf(COMMA: ,)(',')
+      CPsiReferenceExpressionImpl: 
+        ForeignLeaf(IDENTIFIER: LUE_MODULE_NAME)('LUE_MODULE_NAME')
+      ForeignLeaf(RPARENTH: ))(')')
+    ForeignLeaf(SEMICOLON: ;)(';')
+  ForeignLeaf(EXTERN_KEYWORD: extern)('extern')
+  ForeignLeaf(STRING_LITERAL: "C")('"C"')
+  CPsiImplementingMethodImpl: 
+    CPsiModifierListImpl: 
+      <empty list>
+    CPsiTypeRefImpl: 
+      ForeignLeaf(VOID_KEYWORD: void)('void')
+    ForeignLeaf(IDENTIFIER: IMPLEMENT_MODULE_MmoClient)('IMPLEMENT_MODULE_MmoClient')
+    CPsiParameterListImpl: 
+      ForeignLeaf(LPARENTH: ()('(')
+      ForeignLeaf(RPARENTH: ))(')')
+    CPsiCodeBlockImpl: 
+      ForeignLeaf(LBRACE: {)('{')
+      CPsiStructDeclarationImpl: 
+        ForeignLeaf(STRUCT_KEYWORD: struct)('struct')
+        ForeignLeaf(IDENTIFIER: FStaticWarningMsg___LINE__)('FStaticWarningMsg___LINE__')
+        ForeignLeaf(LBRACE: {)('{')
+        CPsiImplementingMethodImpl: 
+          CPsiModifierListImpl: 
+            CPsiAttributeListImpl: 
+              ForeignLeaf(LBRACKET: [)('[')
+              ForeignLeaf(LBRACKET: [)('[')
+              ForeignLeaf(IDENTIFIER: deprecated)('deprecated')
+              ForeignLeaf(LPARENTH: ()('(')
+              ForeignLeaf(STRING_LITERAL: "Module name mismatch (")('"Module name mismatch ("')
+              ForeignLeaf(STRING_LITERAL: "MmoClient")('"MmoClient"')
+              ForeignLeaf(STRING_LITERAL: " != ")('" != "')
+              ForeignLeaf(IDENTIFIER: UE_MODULE_NAME)('UE_MODULE_NAME')
+              ForeignLeaf(STRING_LITERAL: ").")('")."')
+              ForeignLeaf(RPARENTH: ))(')')
+              ForeignLeaf(RBRACKET: ])(']')
+              ForeignLeaf(RBRACKET: ])(']')
+            ForeignLeaf(STATIC_KEYWORD: static)('static')
+            ForeignLeaf(CONSTEXPR_KEYWORD: constexpr)('constexpr')
+          CPsiTypeRefImpl: 
+            ForeignLeaf(INT_KEYWORD: int)('int')
+          ForeignLeaf(IDENTIFIER: condition)('condition')
+          CPsiParameterListImpl: 
+            ForeignLeaf(LPARENTH: ()('(')
+            CPsiParameterImpl: 
+              CPsiModifierListImpl: 
+                <empty list>
+              CPsiTypeRefImpl: 
+                ForeignLeaf(IDENTIFIER: TStaticDeprecateExpression)('TStaticDeprecateExpression')
+                ForeignLeaf(LT: <)('<')
+                ForeignLeaf(BOOL_LITERAL: true)('true')
+                ForeignLeaf(GT: >)('>')
+            ForeignLeaf(RPARENTH: ))(')')
+          CPsiCodeBlockImpl: 
+            ForeignLeaf(LBRACE: {)('{')
+            CPsiReturnStatementImpl: 
+              ForeignLeaf(RETURN_KEYWORD: return)('return')
+              CPsiLiteralExpressionImpl: 
+                ForeignLeaf(INTEGER_LITERAL: 1)('1')
+              ForeignLeaf(SEMICOLON: ;)(';')
+            ForeignLeaf(RBRACE: })('}')
+        CPsiImplementingMethodImpl: 
+          CPsiModifierListImpl: 
+            ForeignLeaf(STATIC_KEYWORD: static)('static')
+            ForeignLeaf(CONSTEXPR_KEYWORD: constexpr)('constexpr')
+          CPsiTypeRefImpl: 
+            ForeignLeaf(INT_KEYWORD: int)('int')
+          ForeignLeaf(IDENTIFIER: condition)('condition')
+          CPsiParameterListImpl: 
+            ForeignLeaf(LPARENTH: ()('(')
+            CPsiParameterImpl: 
+              CPsiModifierListImpl: 
+                <empty list>
+              CPsiTypeRefImpl: 
+                ForeignLeaf(IDENTIFIER: TStaticDeprecateExpression)('TStaticDeprecateExpression')
+                ForeignLeaf(LT: <)('<')
+                ForeignLeaf(BOOL_LITERAL: false)('false')
+                ForeignLeaf(GT: >)('>')
+            ForeignLeaf(RPARENTH: ))(')')
+          CPsiCodeBlockImpl: 
+            ForeignLeaf(LBRACE: {)('{')
+            CPsiReturnStatementImpl: 
+              ForeignLeaf(RETURN_KEYWORD: return)('return')
+              CPsiLiteralExpressionImpl: 
+                ForeignLeaf(INTEGER_LITERAL: 1)('1')
+              ForeignLeaf(SEMICOLON: ;)(';')
+            ForeignLeaf(RBRACE: })('}')
+        ForeignLeaf(RBRACE: })('}')
+        ForeignLeaf(SEMICOLON: ;)(';')
+      CPsiEnumImpl: 
+        ForeignLeaf(ENUM_KEYWORD: enum)('enum')
+        ForeignLeaf(CLASS_KEYWORD: class)('class')
+        ForeignLeaf(IDENTIFIER: EStaticWarningMsg___LINE__)('EStaticWarningMsg___LINE__')
+        ForeignLeaf(LBRACE: {)('{')
+        CPsiEnumConstantImpl: 
+          ForeignLeaf(IDENTIFIER: Value)('Value')
+          ForeignLeaf(EQ: =)('=')
+          CPsiCallExpressionImpl: 
+            CPsiReferenceExpressionImpl: 
+              CPsiReferenceExpressionImpl: 
+                ForeignLeaf(IDENTIFIER: FStaticWarningMsg___LINE__)('FStaticWarningMsg___LINE__')
+              ForeignLeaf(DOUBLE_COLON: ::)('::')
+              ForeignLeaf(IDENTIFIER: condition)('condition')
+            CPsiArgumentListImpl: 
+              ForeignLeaf(LPARENTH: ()('(')
+              CPsiCallExpressionImpl: 
+                CPsiReferenceExpressionImpl: 
+                  ForeignLeaf(IDENTIFIER: TStaticDeprecateExpression)('TStaticDeprecateExpression')
+                  ForeignLeaf(LT: <)('<')
+                  ForeignLeaf(EXCL: !)('!')
+                  ForeignLeaf(LPARENTH: ()('(')
+                  ForeignLeaf(IDENTIFIER: UE)('UE')
+                  ForeignLeaf(DOUBLE_COLON: ::)('::')
+                  ForeignLeaf(IDENTIFIER: Core)('Core')
+                  ForeignLeaf(DOUBLE_COLON: ::)('::')
+                  ForeignLeaf(IDENTIFIER: Private)('Private')
+                  ForeignLeaf(DOUBLE_COLON: ::)('::')
+                  ForeignLeaf(IDENTIFIER: ModuleNameEquals)('ModuleNameEquals')
+                  ForeignLeaf(LPARENTH: ()('(')
+                  ForeignLeaf(STRING_LITERAL: "MmoClient")('"MmoClient"')
+                  ForeignLeaf(COMMA: ,)(',')
+                  ForeignLeaf(IDENTIFIER: UE_MODULE_NAME)('UE_MODULE_NAME')
+                  ForeignLeaf(RPARENTH: ))(')')
+                  ForeignLeaf(RPARENTH: ))(')')
+                  ForeignLeaf(GT: >)('>')
+                CPsiArgumentListImpl: 
+                  ForeignLeaf(LPARENTH: ()('(')
+                  ForeignLeaf(RPARENTH: ))(')')
+              ForeignLeaf(RPARENTH: ))(')')
+        ForeignLeaf(RBRACE: })('}')
+        ForeignLeaf(SEMICOLON: ;)(';')
+      ForeignLeaf(RBRACE: })('}')
+  PsiElement(SEMICOLON)(';')
+  PsiWhiteSpace('\n')

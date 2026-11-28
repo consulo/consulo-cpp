@@ -16,6 +16,9 @@
 
 package consulo.cpp.lang.psi.impl;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+import consulo.language.psi.stub.IStubElementType;
+
 import org.jetbrains.annotations.NotNull;
 import consulo.cpp.lang.psi.CPsiDeclarationField;
 import consulo.language.ast.ASTNode;
@@ -24,8 +27,12 @@ import consulo.language.ast.ASTNode;
  * @author VISTALL
  * @date 17:01/07.01.13
  */
-public class CPsiDeclarationFieldImpl extends CPsiDeclarationImpl implements CPsiDeclarationField {
+public class CPsiDeclarationFieldImpl extends CPsiDeclarationStubElementImpl implements CPsiDeclarationField {
 	public CPsiDeclarationFieldImpl(@NotNull ASTNode node) {
 		super(node);
+	}
+
+	public CPsiDeclarationFieldImpl(CDeclarationStub stub, IStubElementType nodeType) {
+		super(stub, nodeType);
 	}
 }

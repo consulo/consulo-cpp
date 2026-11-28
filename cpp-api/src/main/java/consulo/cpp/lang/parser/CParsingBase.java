@@ -74,6 +74,26 @@ public abstract class CParsingBase implements CPsiTokens {
         return myBuilder.eof();
     }
 
+    /**
+     * Whether the token is the first of its line, or there is none.
+     */
+    protected boolean atLineStart() {
+        if (eof()) {
+            return true;
+        }
+        CharSequence text = myBuilder.getOriginalText();
+        for (int i = Math.min(myBuilder.getCurrentOffset(), text.length()) - 1; i >= 0; i--) {
+            char c = text.charAt(i);
+            if (c == '\n') {
+                return true;
+            }
+            if (!Character.isWhitespace(c)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     protected void advance() {
         myBuilder.advanceLexer();
     }

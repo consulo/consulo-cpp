@@ -17,6 +17,7 @@ package consulo.cpp.moduleAware;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -26,16 +27,43 @@ import java.util.Map;
  * includes {@code cuda_runtime.h} before anything a user forces.
  *
  * @param cppStandard the id of the C++ language version the file is parsed with when its module configures none
+ * @param cStandard   the id of the C language version the file is parsed with when its module configures none
+ * @param sysroot     the {@code --sysroot}: an include directory starting with {@code =} or {@code $SYSROOT} is under it
  * @author VISTALL
  * @since 2026-11-13
  */
 public record CFileOptions(Map<String, String> defines,
                            List<String> includePaths,
                            List<String> forcedIncludes,
-                           @Nullable String cppStandard) {
+                           @Nullable String cppStandard,
+                           @Nullable String cStandard,
+                           @Nullable String sysroot) {
     public CFileOptions {
         defines = Map.copyOf(defines);
-        includePaths = List.copyOf(includePaths);
+        includePaths = List.copyOf(sysrooted(includePaths, sysroot));
         forcedIncludes = List.copyOf(forcedIncludes);
+    }
+
+    public CFileOptions(Map<String, String> defines, List<String> includePaths, List<String> forcedIncludes, @Nullable String cppStandard) {
+        this(defines, includePaths, forcedIncludes, cppStandard, null, null);
+    }
+
+    private static List<String> sysrooted(List<String> includePaths, @Nullable String sysroot) {
+        if (sysroot == null || sysroot.isEmpty()) {
+            return includePaths;
+        }
+        List<String> result = new ArrayList<>(includePaths.size());
+        for (String path : includePaths) {
+            if (path.startsWith("=")) {
+                result.add(sysroot + path.substring(1));
+            }
+            else if (path.startsWith("$SYSROOT")) {
+                result.add(sysroot + path.substring("$SYSROOT".length()));
+            }
+            else {
+                result.add(path);
+            }
+        }
+        return result;
     }
 }

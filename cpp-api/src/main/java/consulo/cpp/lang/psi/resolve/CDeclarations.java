@@ -307,6 +307,118 @@ public final class CDeclarations {
     }
 
     /**
+     * Whether it cannot change: a {@code const} or {@code constexpr} variable - {@code T* const p}, not the pointer to
+     * const {@code const T* p} - a {@code const} member function, a {@code final} class or member function.
+     */
+    public static boolean isConstant(PsiElement declaration) {
+        CDeclarationKind kind = kindOf(declaration);
+        ASTNode node = declaration.getNode();
+        if (kind == CDeclarationKind.TYPE) {
+            return hasFinal(node.getFirstChildNode());
+        }
+        if (kind == CDeclarationKind.FUNCTION) {
+            ASTNode parameters = node.findChildByType(CElementTypes.PARAMETER_LIST);
+            if (parameters == null) {
+                return false;
+            }
+            for (ASTNode after = parameters.getTreeNext(); after != null; after = after.getTreeNext()) {
+                IElementType type = after.getElementType();
+                if (type == CPsiTokens.CONST_KEYWORD) {
+                    return true;
+                }
+                if (type == CPsiTokens.LBRACE || type == CPsiTokens.SEMICOLON || type == CPsiTokens.EQ || type == CPsiTokens.COLON) {
+                    break;
+                }
+            }
+            return hasFinal(parameters.getTreeNext());
+        }
+        if (kind != CDeclarationKind.VARIABLE) {
+            return false;
+        }
+        CPsiModifierList modifiers = childOfType(declaration, CPsiModifierList.class);
+        if (modifiers != null && modifiers.hasModifier(CPsiTokens.CONSTEXPR_KEYWORD)) {
+            return true;
+        }
+        // the const after the last pointer of the declarator, else the one of the declaration if there is no pointer
+        boolean pointer = false;
+        boolean constAfterPointer = false;
+        for (ASTNode child = node.getFirstChildNode(); child != null; child = child.getTreeNext()) {
+            IElementType type = child.getElementType();
+            if (type == CPsiTokens.ASTERISK) {
+                pointer = true;
+                constAfterPointer = false;
+            }
+            else if (type == CPsiTokens.CONST_KEYWORD && pointer) {
+                constAfterPointer = true;
+            }
+            else if (type == CPsiTokens.IDENTIFIER) {
+                break;
+            }
+        }
+        if (pointer) {
+            return constAfterPointer;
+        }
+        return modifiers != null && modifiers.hasModifier(CPsiTokens.CONST_KEYWORD);
+    }
+
+    /**
+     * Whether {@code final} - an identifier where it is a word of the language - follows among the siblings, before a
+     * body or a base list.
+     */
+    private static boolean hasFinal(@Nullable ASTNode from) {
+        for (ASTNode node = from; node != null; node = node.getTreeNext()) {
+            IElementType type = node.getElementType();
+            if (type == CPsiTokens.LBRACE || type == CPsiTokens.SEMICOLON || type == CPsiTokens.COLON || type == CPsiTokens.EQ) {
+                return false;
+            }
+            if (type == CPsiTokens.IDENTIFIER && node.getText().equals("final") && node.getTreePrev() != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The access of a member of a class, a struct or a union; {@code null} for a declaration which is not a member.
+     */
+    public static @Nullable CMemberAccess accessOf(PsiElement declaration) {
+        PsiElement parent = declaration.getParent();
+        CMemberAccess section = null;
+        while (parent instanceof CPsiAccessorOwner) {
+            if (section == null) {
+                section = sectionAccess(parent);
+            }
+            parent = parent.getParent();
+        }
+        if (parent == null || !isAggregate(parent) || parent instanceof CPsiEnum) {
+            return null;
+        }
+        if (section != null) {
+            return section;
+        }
+        return parent instanceof CPsiClass ? CMemberAccess.PRIVATE : CMemberAccess.PUBLIC;
+    }
+
+    private static @Nullable CMemberAccess sectionAccess(PsiElement section) {
+        for (ASTNode child = section.getNode().getFirstChildNode(); child != null; child = child.getTreeNext()) {
+            IElementType type = child.getElementType();
+            if (type == CPsiTokens.PUBLIC_KEYWORD) {
+                return CMemberAccess.PUBLIC;
+            }
+            if (type == CPsiTokens.PROTECTED_KEYWORD) {
+                return CMemberAccess.PROTECTED;
+            }
+            if (type == CPsiTokens.PRIVATE_KEYWORD) {
+                return CMemberAccess.PRIVATE;
+            }
+            if (!CPsiTokens.WHITE_SPACE_SET.contains(type) && !(child.getPsi() instanceof PsiComment)) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /**
      * The declarations a child of a scope - a block, a class body, a namespace, the file - introduces into it: itself,
      * the members of an access section, of an anonymous namespace, the constants of an unscoped enum and the aggregate a
      * typedef declares.

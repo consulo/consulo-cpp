@@ -7,6 +7,7 @@ import consulo.cpp.lang.psi.resolve.CTemplateHeadReferences;
 
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiReference;
+import consulo.language.psi.stub.StubElement;
 
 import consulo.language.psi.resolve.ResolveState;
 
@@ -40,9 +41,26 @@ public class CFileImpl extends PsiFileBase implements CPsiFile
 		return getViewProvider().getFileType();
 	}
 
+	/**
+	 * Of the stubs while the file is not parsed - the project view lists a file's declarations without parsing it - else
+	 * of the tree.
+	 */
 	@Override
 	public @NotNull CPsiDeclaration[] getDeclarations()
 	{
+		StubElement<?> stub = getStub();
+		if(stub != null)
+		{
+			List<CPsiDeclaration> declarations = new ArrayList<>();
+			for(StubElement<?> child : stub.getChildrenStubs())
+			{
+				if(child.getPsi() instanceof CPsiDeclaration declaration)
+				{
+					declarations.add(declaration);
+				}
+			}
+			return declarations.toArray(CPsiDeclaration[]::new);
+		}
 		return findChildrenByClass(CPsiDeclaration.class);
 	}
 

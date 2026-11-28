@@ -19,16 +19,22 @@ package consulo.cpp.parsing;
 import consulo.cpp.CParsingBaseTest;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.cpp.lang.CPPSourceFileType;
+import consulo.cpp.lang.psi.CPsiFile;
+import consulo.cpp.lang.psi.CPsiImplementingMethod;
+import consulo.cpp.util.CEntryPoints;
 import consulo.cpp.lang.version.CDialectKeyword;
 import consulo.cpp.lang.version.CLanguageFeature;
 import consulo.cpp.lang.version.CLanguageVersion;
 import consulo.cpp.lang.version.Cpp14LanguageVersion;
 import consulo.cpp.lang.version.Cpp20LanguageVersion;
 import consulo.language.file.LanguageFileType;
+import consulo.language.psi.PsiFile;
+import consulo.language.psi.util.PsiTreeUtil;
 import consulo.language.version.LanguageVersion;
 import consulo.virtualFileSystem.fileType.FileType;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -69,12 +75,28 @@ public class CPPParsingTest extends CParsingBaseTest {
         }
     };
 
+    /**
+     * C++20 with the definitions UBT gives an Unreal module, function-like ones among them.
+     */
+    private static final CLanguageVersion UNREAL_DEFINITIONS_VERSION = new Cpp20LanguageVersion("TEST_UNREAL_DEFINITIONS", "C++20 with UBT definitions") {
+        @Override
+        protected void fillPredefinedMacros(Map<String, String> macros) {
+            super.fillPredefinedMacros(macros);
+            macros.put("UE_MODULE_NAME", "\"MmoClient\"");
+            macros.put("IMPLEMENT_SIGNING_KEY_REGISTRATION()", "");
+            macros.put("IMPLEMENT_ENCRYPTION_KEY_REGISTRATION()", "");
+        }
+    };
+
     @RequiredReadAction
     @Override
     protected LanguageVersion resolveLanguageVersion(Context context, @Nullable Object testContext, FileType fileType) {
         String test = context.testInfo().getTestMethod().map(method -> method.getName()).orElse("");
         if (test.equals("testKernelLaunch")) {
             return KERNEL_LAUNCH_VERSION;
+        }
+        if (test.equals("testUnrealPrimaryGameModuleDefined")) {
+            return UNREAL_DEFINITIONS_VERSION;
         }
         if (test.equals("testDialectKeywords")) {
             return DIALECT_KEYWORDS_VERSION;
@@ -90,6 +112,56 @@ public class CPPParsingTest extends CParsingBaseTest {
     @Override
     protected LanguageFileType getFileType(@Nonnull Context context, @Nullable Object testContext) {
         return CPPSourceFileType.INSTANCE;
+    }
+
+    /**
+     * {@code IMPLEMENT_PRIMARY_GAME_MODULE} of Unreal in a modular build, without the definitions UBT generates: the key
+     * registration macros and {@code UE_MODULE_NAME} are not defined.
+     */
+    @Test
+    public void testUnrealPrimaryGameModule(Context context) throws Exception {
+        doTest(context, null);
+    }
+
+    /**
+     * The same with the definitions UBT gives the module: {@code IMPLEMENT_SIGNING_KEY_REGISTRATION()=} is a
+     * function-like macro defined empty.
+     */
+    @Test
+    public void testUnrealPrimaryGameModuleDefined(Context context) throws Exception {
+        doTest(context, null);
+    }
+
+    /**
+     * A local of a class type initialized with arguments that are expressions - {@code const FVector2f Half(Size * 0.5f, Size);}
+     * - not a function declaration.
+     */
+    @Test
+    public void testDirectInitialization(Context context) throws Exception {
+        doTest(context, null);
+    }
+
+    /**
+     * The {@code main} a run gutter marks: the global one, not those of a namespace, a class or a member definition.
+     */
+    @Test
+    public void testEntryPoints(Context context) throws Exception {
+        //noinspection RequiredXAction
+        PsiFile file = loadPsiFile(context, null);
+        CPsiImplementingMethod entryPoint = CEntryPoints.findEntryPoint((CPsiFile) file);
+        Assertions.assertNotNull(entryPoint);
+        Assertions.assertTrue(entryPoint.getText().startsWith("int main(int argc"), entryPoint.getText());
+        long entryPoints = PsiTreeUtil.findChildrenOfType(file, CPsiImplementingMethod.class).stream().filter(CEntryPoints::isEntryPoint).count();
+        Assertions.assertEquals(1, entryPoints);
+    }
+
+    /**
+     * Calls of macros the file does not see defined at file level - {@code IMPLEMENT_PRIMARY_GAME_MODULE(...);} of Unreal
+     * with its header not found - with and without the {@code ;}.
+     */
+    @Test
+    public void testTopLevelMacroCall(Context context) throws Exception {
+        doTest(context, null);
     }
 
     /**

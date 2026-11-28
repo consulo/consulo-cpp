@@ -21,12 +21,9 @@ import consulo.cpp.impl.projectView.node.CMethodTreeNode;
 import consulo.project.Project;
 import consulo.project.ui.view.tree.AbstractTreeNode;
 import consulo.project.ui.view.tree.ViewSettings;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 import consulo.cpp.lang.psi.CPsiClass;
 import consulo.cpp.lang.psi.CPsiDeclaration;
 import consulo.cpp.lang.psi.CPsiDeclarationMethod;
-import consulo.cpp.lang.psi.CPsiFile;
 
 import java.util.List;
 
@@ -35,12 +32,6 @@ import java.util.List;
  * @date 17:23/07.01.13
  */
 public class CProjectViewUtil {
-    @Nullable
-    public static CPsiClass findSingleClass(@NotNull CPsiFile f) {
-        CPsiDeclaration[] declarations = f.getDeclarations();
-        return declarations.length == 1 && declarations[0] instanceof CPsiClass ? (CPsiClass) declarations[0] : null;
-    }
-
     public static void addChildren(Project p, ViewSettings viewSettings, List<AbstractTreeNode> list, CPsiDeclaration[] declarations) {
         for (CPsiDeclaration declaration : declarations) {
             if (declaration instanceof CPsiClass) {

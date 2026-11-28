@@ -1,0 +1,52 @@
+FILE
+  PsiElement(OUTER)('#include "Modules/ModuleManager.h"')
+  PsiWhiteSpace('\n\n')
+  CPsiFieldImpl: IMPLEMENT_PRIMARY_GAME_MODULE(FDefaultGameModuleImpl, MmoClient, "MmoClient");
+    CPsiModifierListImpl: 
+      <empty list>
+    PsiElement(IDENTIFIER)('IMPLEMENT_PRIMARY_GAME_MODULE')
+    CPsiArgumentListImpl: (FDefaultGameModuleImpl, MmoClient, "MmoClient")
+      PsiElement(LPARENTH)('(')
+      CPsiReferenceExpressionImpl: FDefaultGameModuleImpl
+        PsiElement(IDENTIFIER)('FDefaultGameModuleImpl')
+      PsiElement(COMMA)(',')
+      PsiWhiteSpace(' ')
+      CPsiReferenceExpressionImpl: MmoClient
+        PsiElement(IDENTIFIER)('MmoClient')
+      PsiElement(COMMA)(',')
+      PsiWhiteSpace(' ')
+      CPsiLiteralExpressionImpl: "MmoClient"
+        PsiElement(STRING_LITERAL)('"MmoClient"')
+      PsiElement(RPARENTH)(')')
+    PsiElement(SEMICOLON)(';')
+  PsiWhiteSpace('\n')
+  CPsiDeclarationMethodImpl: DEFINE_LOG_CATEGORY(LogMmo)
+    CPsiModifierListImpl: 
+      <empty list>
+    PsiElement(IDENTIFIER)('DEFINE_LOG_CATEGORY')
+    CPsiParameterListImpl: (LogMmo)
+      PsiElement(LPARENTH)('(')
+      CPsiParameterImpl: LogMmo
+        CPsiModifierListImpl: 
+          <empty list>
+        CPsiTypeRefImpl: LogMmo
+          PsiElement(IDENTIFIER)('LogMmo')
+      PsiElement(RPARENTH)(')')
+  PsiWhiteSpace('\n')
+  CPsiDeclarationMethodImpl: GENERATED_BODY_HELPER()
+    CPsiModifierListImpl: 
+      <empty list>
+    PsiElement(IDENTIFIER)('GENERATED_BODY_HELPER')
+    CPsiParameterListImpl: ()
+      PsiElement(LPARENTH)('(')
+      PsiElement(RPARENTH)(')')
+  PsiWhiteSpace('\n')
+  CPsiFieldImpl: int after;
+    CPsiModifierListImpl: 
+      <empty list>
+    CPsiTypeRefImpl: int
+      PsiElement(INT_KEYWORD)('int')
+    PsiWhiteSpace(' ')
+    PsiElement(IDENTIFIER)('after')
+    PsiElement(SEMICOLON)(';')
+  PsiWhiteSpace('\n')

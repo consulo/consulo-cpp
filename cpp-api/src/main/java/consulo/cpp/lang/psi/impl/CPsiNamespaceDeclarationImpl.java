@@ -16,6 +16,9 @@
 
 package consulo.cpp.lang.psi.impl;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+import consulo.language.psi.stub.IStubElementType;
+
 import consulo.language.psi.PsiReference;
 import java.util.List;
 import java.util.ArrayList;
@@ -41,9 +44,13 @@ import consulo.language.ast.ASTNode;
  * @author VISTALL
  * @date 12:53/02.01.13
  */
-public class CPsiNamespaceDeclarationImpl extends CPsiNamedElementBaseImpl implements CPsiNamespaceDeclaration {
+public class CPsiNamespaceDeclarationImpl extends CPsiNamedStubElementImpl implements CPsiNamespaceDeclaration {
 	public CPsiNamespaceDeclarationImpl(@NotNull ASTNode node) {
 		super(node);
+	}
+
+	public CPsiNamespaceDeclarationImpl(CDeclarationStub stub, IStubElementType nodeType) {
+		super(stub, nodeType);
 	}
 
     @Override

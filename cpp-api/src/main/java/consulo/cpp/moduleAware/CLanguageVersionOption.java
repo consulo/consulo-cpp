@@ -53,18 +53,22 @@ public record CLanguageVersionOption(String languageVersionId) {
     }
 
     /**
-     * The version {@code file} is parsed with: as its module's {@code extension} configures, or else the C++ standard a
+     * The version {@code file} is parsed with: as its module's {@code extension} configures, or else the standard a
      * {@link CFileOptionsContributor contributor} gives the file - nvcc's default for a {@code .cu}.
      */
     public static CLanguageVersionOption of(@Nullable CModuleExtension<?> extension, List<CFileOptions> contributed, VirtualFile file) {
         CLanguageVersion cStandard = extension == null ? null : extension.getCStandard();
         CLanguageVersion cppStandard = extension == null ? null : extension.getCppStandard();
-        if (cppStandard == null) {
-            for (CFileOptions options : contributed) {
-                CLanguageVersion contributedStandard = options.cppStandard() == null ? null : CLanguageVersions.findById(options.cppStandard());
-                if (contributedStandard != null) {
-                    cppStandard = contributedStandard;
-                }
+        boolean moduleCpp = cppStandard != null;
+        boolean moduleC = cStandard != null;
+        for (CFileOptions options : contributed) {
+            CLanguageVersion contributedCpp = CLanguageVersions.findById(options.cppStandard());
+            if (!moduleCpp && contributedCpp != null) {
+                cppStandard = contributedCpp;
+            }
+            CLanguageVersion contributedC = CLanguageVersions.findById(options.cStandard());
+            if (!moduleC && contributedC != null) {
+                cStandard = contributedC;
             }
         }
         if (cStandard == null && cppStandard == null) {

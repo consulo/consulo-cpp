@@ -16,6 +16,9 @@
 
 package consulo.cpp.lang.psi.impl;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+import consulo.language.psi.stub.IStubElementType;
+
 import consulo.language.ast.ASTNode;
 import consulo.cpp.lang.psi.CPsiField;
 
@@ -23,8 +26,12 @@ import consulo.cpp.lang.psi.CPsiField;
  * @author VISTALL
  * @date 10:13/13.12.2011
  */
-public class CPsiFieldImpl extends CPsiNamedElementBaseImpl implements CPsiField {
+public class CPsiFieldImpl extends CPsiNamedStubElementImpl implements CPsiField {
 	public CPsiFieldImpl(@org.jetbrains.annotations.NotNull ASTNode node) {
 		super(node);
+	}
+
+	public CPsiFieldImpl(CDeclarationStub stub, IStubElementType nodeType) {
+		super(stub, nodeType);
 	}
 }

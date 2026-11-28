@@ -16,6 +16,9 @@
 
 package consulo.cpp.lang.psi.impl;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+import consulo.language.psi.stub.IStubElementType;
+
 import org.jspecify.annotations.Nullable;
 
 import consulo.cpp.lang.psi.resolve.CScopes;
@@ -34,9 +37,13 @@ import consulo.cpp.lang.psi.CPsiClass;
  * @author VISTALL
  * @date 12:59/02.01.13
  */
-public class CPsiClassImpl extends CPsiDeclarationImpl implements CPsiClass {
+public class CPsiClassImpl extends CPsiDeclarationStubElementImpl implements CPsiClass {
 	public CPsiClassImpl(@NotNull ASTNode node) {
 		super(node);
+	}
+
+	public CPsiClassImpl(CDeclarationStub stub, IStubElementType nodeType) {
+		super(stub, nodeType);
 	}
 
     @Override

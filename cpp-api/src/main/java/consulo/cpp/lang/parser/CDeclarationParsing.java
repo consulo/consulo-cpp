@@ -215,7 +215,10 @@ public class CDeclarationParsing extends CParsingBase {
                 return true;
             }
 
-            if (!consume(SEMICOLON)) {
+            // NAME(args) alone on its line, no type: a macro call - DEFINE_LOG_CATEGORY(LogGame) - whose definition is not seen
+            boolean macroCall = first && !specifiers.myType && !specifiers.myModifiers && declarator.myFunction
+                && (scope == Scope.FILE || scope == Scope.MEMBER) && atLineStart();
+            if (!consume(SEMICOLON) && !macroCall) {
                 error(CLocalize.semicolonExpected());
             }
             node.done(nodeType);

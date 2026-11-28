@@ -1,0 +1,163 @@
+FILE
+  CPsiImplementingMethodImpl: FBox2f ABrickPawn::GetBallBounds() const
+{
+	const FVector2f Half(BallSize * 0.5f, BallSize * 0.5f);
+	const FVector2f Min(PaddleX - PaddleWidth * 0.5f, PaddleY);
+	FVector2f Point(Left + Column * (BrickWidth + BrickGap), Top);
+	return FBox2f(BallPosition - Half, BallPosition + Half);
+}
+    CPsiModifierListImpl: 
+      <empty list>
+    CPsiTypeRefImpl: FBox2f
+      PsiElement(IDENTIFIER)('FBox2f')
+    PsiWhiteSpace(' ')
+    CPsiDoubleColonTypeRefImpl: ABrickPawn::
+      PsiElement(IDENTIFIER)('ABrickPawn')
+      PsiElement(DOUBLE_COLON)('::')
+    PsiElement(IDENTIFIER)('GetBallBounds')
+    CPsiParameterListImpl: ()
+      PsiElement(LPARENTH)('(')
+      PsiElement(RPARENTH)(')')
+    PsiWhiteSpace(' ')
+    PsiElement(CONST_KEYWORD)('const')
+    PsiWhiteSpace('\n')
+    CPsiCodeBlockImpl: {
+	const FVector2f Half(BallSize * 0.5f, BallSize * 0.5f);
+	const FVector2f Min(PaddleX - PaddleWidth * 0.5f, PaddleY);
+	FVector2f Point(Left + Column * (BrickWidth + BrickGap), Top);
+	return FBox2f(BallPosition - Half, BallPosition + Half);
+}
+      PsiElement(LBRACE)('{')
+      PsiWhiteSpace('\n\t')
+      CPsiLocalVariableImpl: const FVector2f Half(BallSize * 0.5f, BallSize * 0.5f);
+        CPsiModifierListImpl: const
+          PsiElement(CONST_KEYWORD)('const')
+        PsiWhiteSpace(' ')
+        CPsiTypeRefImpl: FVector2f
+          PsiElement(IDENTIFIER)('FVector2f')
+        PsiWhiteSpace(' ')
+        PsiElement(IDENTIFIER)('Half')
+        CPsiArgumentListImpl: (BallSize * 0.5f, BallSize * 0.5f)
+          PsiElement(LPARENTH)('(')
+          CPsiBinaryExpressionImpl: BallSize * 0.5f
+            CPsiReferenceExpressionImpl: BallSize
+              PsiElement(IDENTIFIER)('BallSize')
+            PsiWhiteSpace(' ')
+            PsiElement(ASTERISK)('*')
+            PsiWhiteSpace(' ')
+            CPsiLiteralExpressionImpl: 0.5f
+              PsiElement(FLOAT_LITERAL)('0.5f')
+          PsiElement(COMMA)(',')
+          PsiWhiteSpace(' ')
+          CPsiBinaryExpressionImpl: BallSize * 0.5f
+            CPsiReferenceExpressionImpl: BallSize
+              PsiElement(IDENTIFIER)('BallSize')
+            PsiWhiteSpace(' ')
+            PsiElement(ASTERISK)('*')
+            PsiWhiteSpace(' ')
+            CPsiLiteralExpressionImpl: 0.5f
+              PsiElement(FLOAT_LITERAL)('0.5f')
+          PsiElement(RPARENTH)(')')
+        PsiElement(SEMICOLON)(';')
+      PsiWhiteSpace('\n\t')
+      CPsiLocalVariableImpl: const FVector2f Min(PaddleX - PaddleWidth * 0.5f, PaddleY);
+        CPsiModifierListImpl: const
+          PsiElement(CONST_KEYWORD)('const')
+        PsiWhiteSpace(' ')
+        CPsiTypeRefImpl: FVector2f
+          PsiElement(IDENTIFIER)('FVector2f')
+        PsiWhiteSpace(' ')
+        PsiElement(IDENTIFIER)('Min')
+        CPsiArgumentListImpl: (PaddleX - PaddleWidth * 0.5f, PaddleY)
+          PsiElement(LPARENTH)('(')
+          CPsiBinaryExpressionImpl: PaddleX - PaddleWidth * 0.5f
+            CPsiReferenceExpressionImpl: PaddleX
+              PsiElement(IDENTIFIER)('PaddleX')
+            PsiWhiteSpace(' ')
+            PsiElement(MINUS)('-')
+            PsiWhiteSpace(' ')
+            CPsiBinaryExpressionImpl: PaddleWidth * 0.5f
+              CPsiReferenceExpressionImpl: PaddleWidth
+                PsiElement(IDENTIFIER)('PaddleWidth')
+              PsiWhiteSpace(' ')
+              PsiElement(ASTERISK)('*')
+              PsiWhiteSpace(' ')
+              CPsiLiteralExpressionImpl: 0.5f
+                PsiElement(FLOAT_LITERAL)('0.5f')
+          PsiElement(COMMA)(',')
+          PsiWhiteSpace(' ')
+          CPsiReferenceExpressionImpl: PaddleY
+            PsiElement(IDENTIFIER)('PaddleY')
+          PsiElement(RPARENTH)(')')
+        PsiElement(SEMICOLON)(';')
+      PsiWhiteSpace('\n\t')
+      CPsiLocalVariableImpl: FVector2f Point(Left + Column * (BrickWidth + BrickGap), Top);
+        CPsiModifierListImpl: 
+          <empty list>
+        CPsiTypeRefImpl: FVector2f
+          PsiElement(IDENTIFIER)('FVector2f')
+        PsiWhiteSpace(' ')
+        PsiElement(IDENTIFIER)('Point')
+        CPsiArgumentListImpl: (Left + Column * (BrickWidth + BrickGap), Top)
+          PsiElement(LPARENTH)('(')
+          CPsiBinaryExpressionImpl: Left + Column * (BrickWidth + BrickGap)
+            CPsiReferenceExpressionImpl: Left
+              PsiElement(IDENTIFIER)('Left')
+            PsiWhiteSpace(' ')
+            PsiElement(PLUS)('+')
+            PsiWhiteSpace(' ')
+            CPsiBinaryExpressionImpl: Column * (BrickWidth + BrickGap)
+              CPsiReferenceExpressionImpl: Column
+                PsiElement(IDENTIFIER)('Column')
+              PsiWhiteSpace(' ')
+              PsiElement(ASTERISK)('*')
+              PsiWhiteSpace(' ')
+              CPsiParenthesizedExpressionImpl: (BrickWidth + BrickGap)
+                PsiElement(LPARENTH)('(')
+                CPsiBinaryExpressionImpl: BrickWidth + BrickGap
+                  CPsiReferenceExpressionImpl: BrickWidth
+                    PsiElement(IDENTIFIER)('BrickWidth')
+                  PsiWhiteSpace(' ')
+                  PsiElement(PLUS)('+')
+                  PsiWhiteSpace(' ')
+                  CPsiReferenceExpressionImpl: BrickGap
+                    PsiElement(IDENTIFIER)('BrickGap')
+                PsiElement(RPARENTH)(')')
+          PsiElement(COMMA)(',')
+          PsiWhiteSpace(' ')
+          CPsiReferenceExpressionImpl: Top
+            PsiElement(IDENTIFIER)('Top')
+          PsiElement(RPARENTH)(')')
+        PsiElement(SEMICOLON)(';')
+      PsiWhiteSpace('\n\t')
+      CPsiReturnStatementImpl: return FBox2f(BallPosition - Half, BallPosition + Half);
+        PsiElement(RETURN_KEYWORD)('return')
+        PsiWhiteSpace(' ')
+        CPsiCallExpressionImpl: FBox2f(BallPosition - Half, BallPosition + Half)
+          CPsiReferenceExpressionImpl: FBox2f
+            PsiElement(IDENTIFIER)('FBox2f')
+          CPsiArgumentListImpl: (BallPosition - Half, BallPosition + Half)
+            PsiElement(LPARENTH)('(')
+            CPsiBinaryExpressionImpl: BallPosition - Half
+              CPsiReferenceExpressionImpl: BallPosition
+                PsiElement(IDENTIFIER)('BallPosition')
+              PsiWhiteSpace(' ')
+              PsiElement(MINUS)('-')
+              PsiWhiteSpace(' ')
+              CPsiReferenceExpressionImpl: Half
+                PsiElement(IDENTIFIER)('Half')
+            PsiElement(COMMA)(',')
+            PsiWhiteSpace(' ')
+            CPsiBinaryExpressionImpl: BallPosition + Half
+              CPsiReferenceExpressionImpl: BallPosition
+                PsiElement(IDENTIFIER)('BallPosition')
+              PsiWhiteSpace(' ')
+              PsiElement(PLUS)('+')
+              PsiWhiteSpace(' ')
+              CPsiReferenceExpressionImpl: Half
+                PsiElement(IDENTIFIER)('Half')
+            PsiElement(RPARENTH)(')')
+        PsiElement(SEMICOLON)(';')
+      PsiWhiteSpace('\n')
+      PsiElement(RBRACE)('}')
+  PsiWhiteSpace('\n')

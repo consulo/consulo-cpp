@@ -16,6 +16,9 @@
 
 package consulo.cpp.lang.psi.impl;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+import consulo.language.psi.stub.IStubElementType;
+
 import org.jetbrains.annotations.NotNull;
 import consulo.cpp.lang.psi.CPsiDeclarationConstructor;
 import consulo.cpp.lang.psi.CPsiParameterList;
@@ -25,9 +28,13 @@ import consulo.language.ast.ASTNode;
  * @author VISTALL
  * @date 15:28/07.01.13
  */
-public class CPsiDeclarationConstructorImpl extends CPsiDeclarationImpl implements CPsiDeclarationConstructor {
+public class CPsiDeclarationConstructorImpl extends CPsiDeclarationStubElementImpl implements CPsiDeclarationConstructor {
 	public CPsiDeclarationConstructorImpl(@NotNull ASTNode node) {
 		super(node);
+	}
+
+	public CPsiDeclarationConstructorImpl(CDeclarationStub stub, IStubElementType nodeType) {
+		super(stub, nodeType);
 	}
 
 	@Override
