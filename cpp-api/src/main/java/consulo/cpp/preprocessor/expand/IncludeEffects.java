@@ -16,11 +16,11 @@
 package consulo.cpp.preprocessor.expand;
 
 import consulo.cpp.lang.version.CLanguageVersion;
-import consulo.cpp.preprocessor.psi.CPreprocessorDefineDirective;
 import consulo.util.dataholder.Key;
 import consulo.virtualFileSystem.VirtualFile;
 import org.jetbrains.annotations.Nullable;
 
+import java.lang.ref.SoftReference;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -45,7 +45,11 @@ final class IncludeEffects {
      */
     private static final int MAX_PER_FILE = 8;
 
-    private static final Key<List<IncludeEffects>> KEY = Key.create("IncludeEffects");
+    /**
+     * Softly held: the macros of the headers of a whole system include directory take hundreds of megabytes, which the
+     * memory may need more than this cache.
+     */
+    private static final Key<SoftReference<List<IncludeEffects>>> KEY = Key.create("IncludeEffects");
 
     private final Map<String, ExpandedMacro> myReads;
     private final Map<String, ExpandedMacro> myEffects;
@@ -77,7 +81,7 @@ final class IncludeEffects {
      */
     static @Nullable IncludeEffects find(VirtualFile file, MacroTable macros, Set<VirtualFile> processed, List<VirtualFile> includePaths,
                                          CLanguageVersion languageVersion) {
-        List<IncludeEffects> known = file.getUserData(KEY);
+        List<IncludeEffects> known = knownOf(file);
         if (known == null) {
             return null;
         }
@@ -108,12 +112,6 @@ final class IncludeEffects {
                 return false;
             }
         }
-        for (ExpandedMacro macro : myEffects.values()) {
-            CPreprocessorDefineDirective element = macro == null ? null : macro.getElement();
-            if (element != null && !element.isValid()) {
-                return false;
-            }
-        }
         return true;
     }
 
@@ -127,22 +125,35 @@ final class IncludeEffects {
         }
         Map<String, ExpandedMacro> effects = new LinkedHashMap<>();
         for (String name : recording.written) {
-            effects.put(name, macros.peek(name));
+            ExpandedMacro macro = macros.peek(name);
+            // the place of its directive, not the directive: that would hold the tree of the header for good
+            effects.put(name, macro == null ? null : macro.detachedKeepingSource());
         }
         Map<VirtualFile, Long> stamps = new HashMap<>();
         stamps.put(file, file.getModificationStamp());
         for (VirtualFile went : recording.files) {
             stamps.put(went, went.getModificationStamp());
         }
-        IncludeEffects remembered = new IncludeEffects(new HashMap<>(recording.reads), effects, stamps, Set.copyOf(recording.skipped),
+        // what the include read is only compared: kept detached, it does not hold the file it came from - often the
+        // copy indexing parses, which would stay in memory with its whole tree
+        Map<String, ExpandedMacro> reads = new HashMap<>(recording.reads.size());
+        for (Map.Entry<String, ExpandedMacro> read : recording.reads.entrySet()) {
+            reads.put(read.getKey(), read.getValue() == null ? null : read.getValue().detachedKeepingSource());
+        }
+        IncludeEffects remembered = new IncludeEffects(reads, effects, stamps, Set.copyOf(recording.skipped),
             List.copyOf(includePaths), languageVersion);
-        List<IncludeEffects> known = file.getUserData(KEY);
+        List<IncludeEffects> known = knownOf(file);
         List<IncludeEffects> updated = new ArrayList<>(known == null ? List.of() : known);
         if (updated.size() >= MAX_PER_FILE) {
             updated.remove(0);
         }
         updated.add(remembered);
-        file.putUserData(KEY, List.copyOf(updated));
+        file.putUserData(KEY, new SoftReference<>(List.copyOf(updated)));
+    }
+
+    private static @Nullable List<IncludeEffects> knownOf(VirtualFile file) {
+        SoftReference<List<IncludeEffects>> reference = file.getUserData(KEY);
+        return reference == null ? null : reference.get();
     }
 
     /**

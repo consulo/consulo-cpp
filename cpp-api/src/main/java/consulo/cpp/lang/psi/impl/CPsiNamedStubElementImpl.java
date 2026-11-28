@@ -140,8 +140,12 @@ public class CPsiNamedStubElementImpl extends StubBasedPsiElementBase<CDeclarati
         return builder.toString();
     }
 
+    /**
+     * The text once the file is parsed, else the name: list renderers - Go to Class - show an element by it, and the
+     * text of an element of the stubs would parse its file.
+     */
     @Override
     public String toString() {
-        return getClass().getSimpleName() + ": " + getText();
+        return getClass().getSimpleName() + ": " + (getStub() != null ? getName() : getText());
     }
 }

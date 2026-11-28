@@ -118,6 +118,7 @@ public class ResolveCoverageTest {
         long started = System.nanoTime();
         Project project = openProject(application, projectManager, directory, defines, includePaths);
         long indexed = System.nanoTime();
+
         List<String> failures = new ArrayList<>();
         for (String sample : samples) {
             long sampleStarted = System.nanoTime();

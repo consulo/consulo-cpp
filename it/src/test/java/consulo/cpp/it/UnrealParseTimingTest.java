@@ -31,7 +31,12 @@ import consulo.cpp.lang.psi.impl.CPsiNamedStubElementImpl;
 import consulo.cpp.lang.psi.stub.CStubIndexKeys;
 import consulo.cpp.moduleAware.CFileOptions;
 import consulo.language.psi.scope.GlobalSearchScope;
+import consulo.language.psi.stub.ObjectStubTree;
+import consulo.language.psi.stub.StubElement;
 import consulo.language.psi.stub.StubIndex;
+import consulo.language.psi.stub.StubTreeLoader;
+import consulo.language.impl.DebugUtil;
+import consulo.language.impl.psi.PsiFileImpl;
 import consulo.it.HeadlessApplicationExtension;
 import consulo.language.psi.PsiErrorElement;
 import consulo.language.psi.PsiFile;
@@ -128,6 +133,62 @@ public class UnrealParseTimingTest {
             }
         });
 
+        // -Dunreal.compareStubs=Engine/Classes/GameFramework/Actor.h,...: the stubs of the index against those built anew of the tree
+        String compare = System.getProperty("unreal.compareStubs");
+        if (compare != null) {
+            for (String relative : compare.split(",")) {
+                VirtualFile file = LocalFileSystem.getInstance().findFileByNioFile(runtime.resolve(relative));
+                assertNotNull(file, relative);
+                ReadAction.run(() -> {
+                    ObjectStubTree<?> indexedTree = StubTreeLoader.getInstance().readFromVFile(project, file);
+                    String indexedText = indexedTree == null ? "<none>" : DebugUtil.stubTreeToString(indexedTree.getRoot());
+                    String builtText = contentTextOf(project, file);
+                    PsiFile real = PsiManager.getInstance(project).findFile(file).getViewProvider().getPsi(CLanguage.INSTANCE);
+                    System.out.println("TIMING options real: " + describe(consulo.cpp.moduleAware.CDefineEnv.optionsFor(real))
+                        + " version " + consulo.cpp.lang.version.CLanguageVersions.of(real).getId());
+                    try {
+                        consulo.language.impl.internal.psi.stub.FileContentImpl content =
+                            new consulo.language.impl.internal.psi.stub.FileContentImpl(file, file.contentsToByteArray());
+                        content.setProject(project);
+                        PsiFile contentPsi = content.getPsiFile().getViewProvider().getPsi(CLanguage.INSTANCE);
+                        System.out.println("TIMING options content: " + describe(consulo.cpp.moduleAware.CDefineEnv.optionsFor(contentPsi))
+                            + " version " + consulo.cpp.lang.version.CLanguageVersions.of(contentPsi).getId());
+                    }
+                    catch (java.io.IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                    String contentText;
+                    try {
+                        consulo.language.impl.internal.psi.stub.FileContentImpl content =
+                            new consulo.language.impl.internal.psi.stub.FileContentImpl(file, file.contentsToByteArray());
+                        content.setProject(project);
+                        consulo.language.psi.stub.Stub contentStub = consulo.language.psi.stub.StubTreeBuilder.buildStubTree(content);
+                        contentText = contentStub == null ? "<none>" : DebugUtil.stubTreeToString(contentStub);
+                    }
+                    catch (java.io.IOException e) {
+                        throw new RuntimeException(e);
+                    }
+                    System.out.println("TIMING compare " + relative + ": tree " + (indexedText.equals(builtText) ? "same" : "DIFFERENT")
+                        + ", as indexing builds it " + (indexedText.equals(contentText) ? "same" : "DIFFERENT")
+                        + " (" + indexedText.split("\n").length + " indexed, " + builtText.split("\n").length + " tree, " + contentText.split("\n").length + " indexing)");
+                    // the tree of the file itself, bound to the stubs of the index: the platform reports a mismatch
+                    real.getNode().getFirstChildNode();
+                    System.out.println("TIMING compare " + relative + ": the tree binds to the index stubs");
+                    if (!indexedText.equals(builtText)) {
+                        java.nio.file.Path out = Path.of(System.getProperty("java.io.tmpdir"), "stubs-" + file.getName());
+                        try {
+                            Files.writeString(Path.of(out + ".indexed"), indexedText);
+                            Files.writeString(Path.of(out + ".built"), builtText);
+                        }
+                        catch (java.io.IOException e) {
+                            throw new RuntimeException(e);
+                        }
+                        System.out.println("TIMING compare written to " + out);
+                    }
+                });
+            }
+        }
+
         long total = 0;
         long slowest = 0;
         String slowestName = "";
@@ -174,6 +235,26 @@ public class UnrealParseTimingTest {
         System.out.println("TIMING errors " + errors + " in " + filesWithErrors + " files");
         for (String line : worst) {
             System.out.println("TIMING error file " + line);
+        }
+    }
+
+    private static String describe(consulo.cpp.moduleAware.CPreprocessorOptions options) {
+        return options.defines().size() + " defines, " + options.includePaths().size() + " include paths, " + options.forcedIncludes().size() + " forced";
+    }
+
+    /**
+     * The stubs of the file parsed anew, as indexing parses it.
+     */
+    private static String contentTextOf(Project project, VirtualFile file) {
+        try {
+            consulo.language.impl.internal.psi.stub.FileContentImpl content =
+                new consulo.language.impl.internal.psi.stub.FileContentImpl(file, file.contentsToByteArray());
+            content.setProject(project);
+            consulo.language.psi.stub.Stub stub = consulo.language.psi.stub.StubTreeBuilder.buildStubTree(content);
+            return stub == null ? "<none>" : DebugUtil.stubTreeToString(stub);
+        }
+        catch (java.io.IOException e) {
+            throw new RuntimeException(e);
         }
     }
 

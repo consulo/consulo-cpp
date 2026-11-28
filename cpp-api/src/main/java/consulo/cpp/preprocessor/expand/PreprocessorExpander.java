@@ -11,6 +11,7 @@ import consulo.language.ast.IElementType;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.util.dataholder.Key;
+import consulo.language.psi.stub.IndexingDataKeys;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.virtualFileSystem.light.LightVirtualFileBase;
 import org.jetbrains.annotations.NotNull;
@@ -21,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -184,12 +186,22 @@ public class PreprocessorExpander {
 
     /**
      * The file includes are resolved against: the file itself, or - for a light copy, such as the one completion
-     * parses - the file it was copied from.
+     * parses - the file it was copied from, or - for the copy indexing parses - the file it indexes. Without it a
+     * {@code #include "Sibling.h"} would not be found next to the file while indexing, and the stubs of the index would
+     * not be those of the tree parsed later.
      */
     private static @Nullable VirtualFile sourceFile(PsiFile file) {
         VirtualFile virtualFile = file.getOriginalFile().getVirtualFile();
         if (virtualFile instanceof LightVirtualFileBase light && light.getOriginalFile() != null) {
             return light.getOriginalFile();
+        }
+        if (virtualFile == null || virtualFile instanceof LightVirtualFileBase) {
+            for (PsiFile root : file.getViewProvider().getAllFiles()) {
+                VirtualFile indexed = root.getUserData(IndexingDataKeys.VIRTUAL_FILE);
+                if (indexed != null) {
+                    return indexed;
+                }
+            }
         }
         return virtualFile;
     }
@@ -692,8 +704,31 @@ public class PreprocessorExpander {
      * The same, for a use at {@code offset} of the file: the macros its expansion uses are those defined there.
      */
     public List<CMacroToken> expand(ExpandedMacro macro, @Nullable List<List<CMacroToken>> arguments, int offset) {
-        return expand(macro, arguments, new HashSet<>(), offset);
+        boolean top = myExpansionBudget < 0;
+        if (top) {
+            myExpansionBudget = EXPANSION_BUDGET;
+        }
+        try {
+            return expand(macro, arguments, new HashSet<>(), offset);
+        }
+        finally {
+            if (top) {
+                myExpansionBudget = -1;
+            }
+        }
     }
+
+    /**
+     * The tokens one use of a macro may expand to, through all the macros it uses: the metaprogramming of a header -
+     * the repetition macros of a preprocessor library - can grow beyond what is worth expanding for an editor; past
+     * it, macros are left as names.
+     */
+    private static final int EXPANSION_BUDGET = 200_000;
+
+    /**
+     * What is left of {@link #EXPANSION_BUDGET} for the expansion going on; -1 between them.
+     */
+    private int myExpansionBudget = -1;
 
     private List<CMacroToken> expand(ExpandedMacro macro, @Nullable List<List<CMacroToken>> arguments, Set<String> disabled, int offset) {
         List<CMacroToken> tokens = macro.isFunctionLike() ? substitute(macro, arguments == null ? List.of() : arguments, disabled, offset) : macro.getBody();
@@ -707,6 +742,9 @@ public class PreprocessorExpander {
         List<String> parameters = macro.getParameters();
         List<CMacroToken> body = macro.getBody();
         List<CMacroToken> result = new ArrayList<>();
+        // an argument is expanded once however many times its parameter is used: expanding it for each use makes the
+        // nested macros of a preprocessor library exponential
+        Map<List<CMacroToken>, List<CMacroToken>> expanded = new IdentityHashMap<>();
 
         for (int i = 0; i < body.size(); i++) {
             CMacroToken token = body.get(i);
@@ -728,7 +766,7 @@ public class PreprocessorExpander {
                 // an operand of ## is pasted as written, any other argument is expanded first
                 boolean pasted = i > 0 && body.get(i - 1).type() == CPsiTokens.SHARPSHARP
                     || i + 1 < body.size() && body.get(i + 1).type() == CPsiTokens.SHARPSHARP;
-                result.addAll(pasted ? argument : rescan(argument, disabled, offset));
+                result.addAll(pasted ? argument : expanded.computeIfAbsent(argument, it -> rescan(it, disabled, offset)));
             }
         }
         return paste(result);
@@ -803,9 +841,13 @@ public class PreprocessorExpander {
      */
     private List<CMacroToken> rescan(List<CMacroToken> tokens, Set<String> disabled, int offset) {
         List<CMacroToken> result = new ArrayList<>(tokens.size());
+        if (myExpansionBudget >= 0) {
+            myExpansionBudget = Math.max(0, myExpansionBudget - tokens.size());
+        }
         for (int i = 0; i < tokens.size(); i++) {
             CMacroToken token = tokens.get(i);
-            ExpandedMacro macro = token.type() == CPsiTokens.IDENTIFIER && !disabled.contains(token.text()) ? getMacroAt(token.text(), offset) : null;
+            ExpandedMacro macro = token.type() == CPsiTokens.IDENTIFIER && !disabled.contains(token.text()) && myExpansionBudget != 0
+                ? getMacroAt(token.text(), offset) : null;
             if (macro == null) {
                 result.add(token);
             }
