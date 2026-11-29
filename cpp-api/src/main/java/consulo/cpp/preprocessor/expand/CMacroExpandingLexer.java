@@ -116,7 +116,7 @@ public class CMacroExpandingLexer extends LexerBase {
         for (CMacroToken expanded : expansion) {
             IElementType type = expanded.sourceOffset() >= start && expanded.sourceOffset() < end
                 ? new CMacroArgumentLeafType(expanded.type(), expanded.text(), expanded.sourceOffset() - start)
-                : new ForeignLeafType(expanded.type(), expanded.text());
+                : new CExpandedLeafType(expanded.type(), expanded.text());
             result.add(new Token(type, end, end));
         }
     }

@@ -16,7 +16,6 @@
 package consulo.cpp.preprocessor.expand;
 
 import consulo.language.ast.IElementType;
-import consulo.language.impl.ast.ForeignLeafType;
 
 /**
  * A token of a macro expansion an argument of the call passed: {@code calc::add} of {@code EXPECT_EQ(calc::add(2, 3), 5)}.
@@ -26,7 +25,7 @@ import consulo.language.impl.ast.ForeignLeafType;
  * @author VISTALL
  * @since 2026-11-02
  */
-public final class CMacroArgumentLeafType extends ForeignLeafType {
+public final class CMacroArgumentLeafType extends CExpandedLeafType {
     private final int myArgumentOffset;
 
     public CMacroArgumentLeafType(IElementType delegate, CharSequence value, int argumentOffset) {

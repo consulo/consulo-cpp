@@ -120,6 +120,11 @@ public class UnrealParseTimingTest {
         Project project = openProject(application, projectManager, directory, runtime, excluded, options);
         long indexed = System.nanoTime();
         System.out.println("TIMING index " + (indexed - started) / 1_000_000 + " ms");
+        for (int i = 0; i < 3; i++) {
+            System.gc();
+            Thread.sleep(300);
+        }
+        System.out.println("TIMING heap after indexing: " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024) + " MB");
         ReadAction.run(() -> {
             GlobalSearchScope scope = GlobalSearchScope.allScope(project);
             int types = StubIndex.getInstance().getAllKeys(CStubIndexKeys.TYPE_BY_NAME, project).size();
@@ -258,6 +263,46 @@ public class UnrealParseTimingTest {
         }
     }
 
+    /**
+     * The memory indexing an existing project - a copy of the configuration of an imported Unreal project - takes:
+     * {@code -Dunreal.projectDir}, the live heap printed every 30 seconds while it indexes.
+     */
+    @Test
+    public void indexExistingProject(Application application, ProjectManager projectManager) throws Exception {
+        String directory = System.getProperty("unreal.projectDir");
+        assumeTrue(directory != null && Files.isDirectory(Path.of(directory, ".consulo")), "no -Dunreal.projectDir");
+        Thread monitor = new Thread(() -> {
+            long start = System.nanoTime();
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    Thread.sleep(30_000);
+                }
+                catch (InterruptedException e) {
+                    return;
+                }
+                Runtime runtime = Runtime.getRuntime();
+                System.out.println("TIMING heap at " + (System.nanoTime() - start) / 1_000_000_000 + " s: "
+                    + (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024) + " MB used");
+            }
+        }, "heap monitor");
+        monitor.setDaemon(true);
+        monitor.start();
+        long started = System.nanoTime();
+        Project project = projectManager.openProjectAsync(Path.of(directory), application.getLastUIAccess(), new ProjectOpenContext())
+            .get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertNotNull(project);
+        CountDownLatch smart = new CountDownLatch(1);
+        DumbService.getInstance(project).runWhenSmart(smart::countDown);
+        assertTrue(smart.await(TIMEOUT_SECONDS, TimeUnit.SECONDS), "project must reach smart mode");
+        System.out.println("TIMING project index " + (System.nanoTime() - started) / 1_000_000 + " ms");
+        for (int i = 0; i < 3; i++) {
+            System.gc();
+            Thread.sleep(300);
+        }
+        System.out.println("TIMING heap after indexing: " + (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024) + " MB");
+        monitor.interrupt();
+    }
+
     private record Command(Path compiler, List<String> arguments, Path directory, String file) {
     }
 
@@ -273,7 +318,8 @@ public class UnrealParseTimingTest {
         int bestPaths = -1;
         for (Map<String, Object> entry : entries) {
             String file = (String) entry.get("file");
-            if (file.contains("/Intermediate/")) {
+            String filter = System.getProperty("unreal.sourceFilter");
+            if (file.contains("/Intermediate/") || filter != null && !file.contains(filter)) {
                 continue;
             }
             List<String> arguments = tokenize((String) entry.get("command"));
