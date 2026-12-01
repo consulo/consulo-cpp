@@ -1,7 +1,6 @@
 package consulo.cpp.debugger;
 
 import consulo.annotation.component.ExtensionImpl;
-import consulo.language.Language;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiFileFactory;
@@ -17,8 +16,8 @@ import consulo.cpp.lang.CLanguage;
 @ExtensionImpl
 public class CNativeDebuggerLanguageSupport implements NativeDebuggerLanguageSupport {
     @Override
-    public Language getLanguage() {
-        return CLanguage.INSTANCE;
+    public String getLanguageId() {
+        return CLanguage.ID;
     }
 
     @Override

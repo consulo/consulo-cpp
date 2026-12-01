@@ -25,10 +25,12 @@ import jakarta.annotation.Nonnull;
  * @since 0:57/10.12.2011
  */
 public class CLanguage extends Language {
+    public static final String ID = "C";
+
     public static final Language INSTANCE = new CLanguage();
 
     private CLanguage() {
-        super("C");
+        super(ID);
     }
 
     @Nonnull
