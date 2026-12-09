@@ -16,7 +16,6 @@
 package consulo.cpp.impl.navigation;
 
 import consulo.annotation.component.ExtensionImpl;
-import consulo.application.util.function.Processor;
 import consulo.content.scope.SearchScope;
 import consulo.cpp.lang.psi.stub.CStubIndexKeys;
 import consulo.ide.navigation.GotoSymbolContributor;
@@ -24,6 +23,8 @@ import consulo.language.psi.search.FindSymbolParameters;
 import consulo.language.psi.stub.IdFilter;
 import consulo.navigation.NavigationItem;
 import org.jspecify.annotations.Nullable;
+
+import java.util.function.Predicate;
 
 /**
  * Go to Symbol: every declaration outside function bodies.
@@ -34,12 +35,12 @@ import org.jspecify.annotations.Nullable;
 @ExtensionImpl
 public class CSymbolContributor implements GotoSymbolContributor {
     @Override
-    public void processNames(Processor<String> processor, SearchScope scope, @Nullable IdFilter filter) {
+    public void processNames(Predicate<String> processor, SearchScope scope, @Nullable IdFilter filter) {
         CNavigation.processNames(CStubIndexKeys.SYMBOL_BY_NAME, processor, scope, filter);
     }
 
     @Override
-    public void processElementsWithName(String name, Processor<NavigationItem> processor, FindSymbolParameters parameters) {
+    public void processElementsWithName(String name, Predicate<NavigationItem> processor, FindSymbolParameters parameters) {
         CNavigation.processElements(CStubIndexKeys.SYMBOL_BY_NAME, name, processor, parameters);
     }
 }
