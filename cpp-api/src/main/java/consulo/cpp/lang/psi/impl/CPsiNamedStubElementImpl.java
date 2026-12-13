@@ -23,6 +23,8 @@ import consulo.cpp.lang.psi.resolve.CDeclarations;
 import consulo.cpp.lang.psi.stub.CDeclarationStub;
 import consulo.cpp.lang.psi.stub.CDeclarationStubElementType;
 import consulo.language.ast.ASTNode;
+import consulo.language.icon.IconDescriptorUpdater;
+import consulo.language.icon.IconDescriptorUpdaters;
 import consulo.language.impl.psi.SourceTreeToPsiMap;
 import consulo.language.impl.psi.stub.StubBasedPsiElementBase;
 import consulo.language.psi.PsiElement;
@@ -31,6 +33,7 @@ import consulo.language.psi.stub.IStubElementType;
 import consulo.language.util.IncorrectOperationException;
 import consulo.navigation.ItemPresentation;
 import consulo.localize.LocalizeValue;
+import consulo.ui.image.Image;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -110,6 +113,12 @@ public class CPsiNamedStubElementImpl extends StubBasedPsiElementBase<CDeclarati
             public @Nullable String getLocationString() {
                 String container = containerName();
                 return container.isEmpty() ? getContainingFile().getName() : container;
+            }
+
+            @Override
+            @RequiredReadAction
+            public @Nullable Image getIcon() {
+                return IconDescriptorUpdaters.getIcon(CPsiNamedStubElementImpl.this, 0);
             }
         };
     }
