@@ -16,7 +16,12 @@
 
 package consulo.cpp.impl.projectView.node;
 
-import consulo.language.editor.util.LanguageEditorNavigationUtil;
+import consulo.language.psi.PsiNavigationSupport;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
+import consulo.navigation.Navigatable;
 import consulo.language.icon.IconDescriptorUpdaters;
 import consulo.language.psi.PsiElement;
 import consulo.project.Project;
@@ -50,9 +55,9 @@ public abstract class CBaseTreeNode<D extends CPsiDeclaration> extends ProjectVi
 	}
 
 	@Override
-	public boolean canNavigate()
+	public NavigateOptions calcNavigateOptions()
 	{
-		return true;
+		return NavigateOptions.SOURCE;
 	}
 
 	@Override
@@ -62,15 +67,15 @@ public abstract class CBaseTreeNode<D extends CPsiDeclaration> extends ProjectVi
 	}
 
 	@Override
-	public void navigate(boolean requestFocus)
+	public Coroutine<NavigationRequest, NavigationResult> navigateAsync()
 	{
-		CPsiDeclaration declaration = getValue();
-
-		PsiElement nameIdentifier = declaration.getNameIdentifier();
-		if(nameIdentifier != null)
+		return Navigatable.navigationTo(request ->
 		{
-			LanguageEditorNavigationUtil.activateFileWithPsiElement(nameIdentifier, true);
-		}
+			CPsiDeclaration declaration = getValue();
+
+			PsiElement nameIdentifier = declaration == null ? null : declaration.getNameIdentifier();
+			return nameIdentifier == null ? null : PsiNavigationSupport.getInstance().getDescriptor(nameIdentifier);
+		});
 	}
 
 	@Override
