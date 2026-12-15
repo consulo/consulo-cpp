@@ -1,8 +1,5 @@
 CXX/basic/basic.link/p3.cpp
 CXX/basic/basic.lookup/basic.lookup.argdep/p4-friend-in-reachable-class.cpp
-CXX/basic/basic.start/basic.start.main/p2.cpp
-CXX/basic/basic.start/basic.start.main/p3.cpp
-CXX/cpp/cpp.predefined/p2.cpp
 CXX/over/over.over/p1.cpp
 CXX/temp/temp.deduct/p5.cpp
 Parser/c2x-func-prototype.c
@@ -14,7 +11,6 @@ Sema/attr-availability-ios-fallback-aligned-versions.c
 Sema/embed_compound_literal.c
 Sema/overflow-behavior-function-boundary-default.c
 Sema/pr25786.c
-Sema/warn-extern-main.c
 SemaCXX/GH82167.cpp
 SemaCXX/attr-alias.cpp
 SemaCXX/attributed-auto-deduction.cpp
