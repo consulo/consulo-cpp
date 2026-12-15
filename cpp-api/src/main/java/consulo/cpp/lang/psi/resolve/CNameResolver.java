@@ -15,6 +15,10 @@
  */
 package consulo.cpp.lang.psi.resolve;
 
+import consulo.language.psi.stub.StubElement;
+
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+
 import consulo.cpp.lang.psi.*;
 import consulo.language.ast.ASTNode;
 import consulo.language.ast.IElementType;
@@ -108,6 +112,22 @@ public final class CNameResolver {
     public static @Nullable PsiElement scopeOf(@Nullable PsiElement declaration) {
         PsiElement current = declaration;
         for (int depth = 0; current != null && CDeclarations.isTypeAlias(current) && depth < MAX_TYPEDEF_DEPTH; depth++) {
+            CDeclarationStub stub = CDeclarations.stubOf(current);
+            if (stub != null) {
+                // of the stub: the aggregate it declares, else the name of the type it stands for
+                PsiElement declared = null;
+                for (StubElement<?> child : stub.getChildrenStubs()) {
+                    if (CDeclarations.isAggregate(child.getPsi())) {
+                        declared = child.getPsi();
+                        break;
+                    }
+                }
+                if (declared != null) {
+                    return declared;
+                }
+                current = stub.getTarget() == null ? null : resolvePathFirst(current, stub.getTarget(), CDeclarationKind.TYPES, ResolveState.initial());
+                continue;
+            }
             PsiElement aggregate = innerAggregate(current);
             if (aggregate != null) {
                 // typedef struct { ... } Point;
@@ -117,6 +137,15 @@ public final class CNameResolver {
             current = typeRef == null ? null : resolveFirst(typeRef);
         }
         for (int depth = 0; current instanceof CPsiNamespaceDeclaration && depth < MAX_TYPEDEF_DEPTH; depth++) {
+            CDeclarationStub stub = CDeclarations.stubOf(current);
+            if (stub != null) {
+                // of the stub: the alias target as written, looked up where the alias is
+                if (stub.getTarget() == null) {
+                    return current;
+                }
+                current = aliasedNamespace(current, stub.getTarget());
+                continue;
+            }
             NameChain target = namespaceAliasTarget(current);
             if (target == null) {
                 return current;
@@ -135,6 +164,20 @@ public final class CNameResolver {
      * itself is visible.
      */
     private static final ThreadLocal<Set<PsiElement>> FOLLOWED_ALIASES = ThreadLocal.withInitial(HashSet::new);
+
+    private static @Nullable PsiElement aliasedNamespace(PsiElement alias, String target) {
+        Set<PsiElement> followed = FOLLOWED_ALIASES.get();
+        if (!followed.add(alias)) {
+            return null;
+        }
+        try {
+            PsiElement found = resolvePathFirst(alias, target, CDeclarationKind.SCOPES, ResolveState.initial());
+            return found == alias ? null : found;
+        }
+        finally {
+            followed.remove(alias);
+        }
+    }
 
     private static @Nullable PsiElement aliasedNamespace(PsiElement alias, NameChain target) {
         Set<PsiElement> followed = FOLLOWED_ALIASES.get();
@@ -259,6 +302,23 @@ public final class CNameResolver {
         public @Nullable PsiElement last() {
             return segments.isEmpty() ? null : segments.get(segments.size() - 1);
         }
+
+        /**
+         * As written, {@code ::a::b}: what a stub keeps of it.
+         */
+        public @Nullable String text() {
+            if (segments.isEmpty()) {
+                return null;
+            }
+            StringBuilder builder = new StringBuilder(global ? "::" : "");
+            for (int i = 0; i < segments.size(); i++) {
+                if (i > 0) {
+                    builder.append("::");
+                }
+                builder.append(segments.get(i).getText());
+            }
+            return builder.toString();
+        }
     }
 
     public static NameChain nameChainOf(PsiElement element) {
@@ -335,6 +395,43 @@ public final class CNameResolver {
             }
         }
         return targets;
+    }
+
+    /**
+     * The first declaration a name written as text means - {@code ns::inner}, {@code ::std} - looked up from {@code place}:
+     * a name a stub keeps, resolved without the tree of its file.
+     */
+    public static @Nullable PsiElement resolvePathFirst(PsiElement place, String path, Set<CDeclarationKind> lastKinds, ResolveState state) {
+        List<PsiElement> targets = resolvePath(place, path, lastKinds, state);
+        return targets.isEmpty() ? null : targets.get(0);
+    }
+
+    /**
+     * Every declaration the last name of a path written as text means - the overloads {@code using Base::tick;} brings in.
+     */
+    public static List<PsiElement> resolvePath(PsiElement place, String path, Set<CDeclarationKind> lastKinds, ResolveState state) {
+        boolean global = path.startsWith("::");
+        String[] names = (global ? path.substring(2) : path).split("::");
+        PsiElement owner = null;
+        for (int i = 0; i < names.length; i++) {
+            boolean last = i == names.length - 1;
+            Set<CDeclarationKind> kinds = last ? lastKinds : CDeclarationKind.SCOPES;
+            List<PsiElement> found;
+            if (i == 0) {
+                found = global ? resolveGlobal(place, names[i], kinds, state) : resolveUnqualified(place, names[i], kinds, state);
+            }
+            else {
+                found = resolveMember(place, owner, names[i], kinds, state);
+            }
+            if (last || found.isEmpty()) {
+                return found;
+            }
+            owner = scopeOf(found.get(0));
+            if (owner == null) {
+                return List.of();
+            }
+        }
+        return List.of();
     }
 
     /**

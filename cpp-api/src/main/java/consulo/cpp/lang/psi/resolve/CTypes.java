@@ -655,7 +655,12 @@ public final class CTypes {
         if (depth > MAX_DEPTH) {
             return CType.UNKNOWN;
         }
-        if (declaration.getFirstChild() == null) {
+        // a declaration of a file not parsed: of its light copy
+        PsiElement light = CLightDeclarations.of(declaration);
+        if (light != null) {
+            declaration = light;
+        }
+        if (CDeclarations.isTemplateParameter(declaration)) {
             // a template parameter: the value of int N is not followed
             return CType.UNKNOWN;
         }
@@ -812,7 +817,7 @@ public final class CTypes {
         if (target == null) {
             return CType.UNKNOWN;
         }
-        if (target.getFirstChild() == null) {
+        if (CDeclarations.isTemplateParameter(target)) {
             // typename T
             return CType.of(target, List.of());
         }
@@ -1239,7 +1244,7 @@ public final class CTypes {
             return CType.UNKNOWN;
         }
         PsiElement target = targets.get(0);
-        CType type = target.getFirstChild() == null ? CType.of(target, List.of())
+        CType type = CDeclarations.isTemplateParameter(target) ? CType.of(target, List.of())
             : CDeclarations.isTypeAlias(target) ? declaredTypeOfAlias(target, depth + 1)
             : CDeclarations.isAggregate(target) ? CType.of(CScopes.definitionOf(target, typeRef.getContainingFile()), head.size() < tokens.size() ? templateArguments(typeRef, tokens.subList(head.size(), tokens.size()), depth + 1) : List.of())
             : CType.UNKNOWN;
@@ -1332,6 +1337,11 @@ public final class CTypes {
      * The parameters of a function, without a lone {@code void} - {@code f(void)} takes none.
      */
     public static List<PsiElement> parametersOf(PsiElement function) {
+        // a function of a file not parsed: the parameters of its light copy
+        PsiElement light = CLightDeclarations.of(function);
+        if (light != null) {
+            function = light;
+        }
         CPsiParameterList list = CDeclarations.childOfType(function, CPsiParameterList.class);
         List<PsiElement> parameters = new ArrayList<>();
         if (list == null) {

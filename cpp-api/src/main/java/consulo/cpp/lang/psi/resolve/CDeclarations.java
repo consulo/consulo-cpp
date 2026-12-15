@@ -17,8 +17,15 @@ package consulo.cpp.lang.psi.resolve;
 
 import consulo.cpp.lang.psi.*;
 import consulo.cpp.lang.psi.impl.CPsiDeclarationImpl;
+import consulo.cpp.lang.psi.impl.CPsiNamedStubElementImpl;
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+import consulo.language.impl.psi.PsiFileImpl;
+import consulo.language.psi.stub.StubElement;
 import consulo.language.ast.ASTNode;
 import consulo.language.ast.IElementType;
+import consulo.cpp.preprocessor.psi.CPreprocessorElementTypes;
+import consulo.language.impl.psi.ForeignLeafPsiElement;
+import consulo.language.psi.OuterLanguageElement;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
@@ -58,9 +65,24 @@ public final class CDeclarations {
         DECLARATION
     }
 
+    /**
+     * The stub of a declaration while its file is not parsed: what it tells is answered of it, not of the tree, which
+     * would be built for it - another file, a header of the engine, parsed with all it includes.
+     */
+    public static @Nullable CDeclarationStub stubOf(@Nullable PsiElement element) {
+        return element instanceof CPsiNamedStubElementImpl named ? named.getStub() : null;
+    }
+
     public static @Nullable Using usingOf(PsiElement element) {
         if (!(element instanceof CPsiDeclaration) || element.getClass() != CPsiDeclarationImpl.class) {
             return null;
+        }
+        CDeclarationStub stub = stubOf(element);
+        if (stub != null) {
+            return stub.is(CDeclarationStub.USING_DIRECTIVE) ? Using.DIRECTIVE
+                : stub.is(CDeclarationStub.USING_DECLARATION) ? Using.DECLARATION
+                : stub.is(CDeclarationStub.USING_ALIAS) ? Using.ALIAS
+                : null;
         }
         ASTNode node = element.getNode();
         ASTNode first = node.getFirstChildNode();
@@ -84,8 +106,17 @@ public final class CDeclarations {
         return element instanceof CPsiTypeDeclaration || usingOf(element) == Using.ALIAS;
     }
 
+    /**
+     * A template parameter - its identifier is the declaration, so it has no children. A declaration of the stubs is not
+     * one, and is not parsed to tell.
+     */
+    public static boolean isTemplateParameter(PsiElement element) {
+        return stubOf(element) == null && element.getFirstChild() == null;
+    }
+
     public static @Nullable CDeclarationKind kindOf(PsiElement element) {
-        if (element.getFirstChild() == null) {
+        // a template parameter has no children - and no stub: a declaration of the stubs is not one
+        if (isTemplateParameter(element)) {
             CTemplates.Parameter parameter = CTemplates.parameterOf(element);
             return parameter == null ? null : parameter.type() ? CDeclarationKind.TYPE : CDeclarationKind.VARIABLE;
         }
@@ -109,6 +140,10 @@ public final class CDeclarations {
      * {@code template <typename T> concept HasLength = ...;}: named where a type is, {@code template <HasLength T>}.
      */
     public static boolean isConcept(PsiElement element) {
+        CDeclarationStub stub = stubOf(element);
+        if (stub != null) {
+            return stub.is(CDeclarationStub.CONCEPT);
+        }
         return element instanceof CPsiDeclaration && element.getNode().findChildByType(CPsiTokens.CONCEPT_KEYWORD) != null;
     }
 
@@ -126,6 +161,10 @@ public final class CDeclarations {
      * before the namespace, and keeps one a macro expanded to as the namespace's first leaf.
      */
     public static boolean isInlineNamespace(PsiElement namespace) {
+        CDeclarationStub stub = stubOf(namespace);
+        if (stub != null) {
+            return stub.is(CDeclarationStub.INLINE_NAMESPACE);
+        }
         PsiElement previous = namespace.getPrevSibling();
         while (previous != null && (previous instanceof PsiWhiteSpace || previous instanceof PsiComment)) {
             previous = previous.getPrevSibling();
@@ -151,6 +190,10 @@ public final class CDeclarations {
      * {@code class optional;}.
      */
     public static boolean hasBody(PsiElement aggregate) {
+        CDeclarationStub stub = stubOf(aggregate);
+        if (stub != null) {
+            return stub.is(CDeclarationStub.HAS_BODY);
+        }
         return aggregate.getNode() != null && aggregate.getNode().findChildByType(CPsiTokens.LBRACE) != null;
     }
 
@@ -188,8 +231,7 @@ public final class CDeclarations {
         if (kindOf(declaration) == null) {
             return null;
         }
-        if (declaration.getFirstChild() == null) {
-            // a template parameter
+        if (isTemplateParameter(declaration)) {
             return declaration;
         }
         ASTNode identifier = declaration.getNode().findChildByType(CPsiTokens.IDENTIFIER);
@@ -222,6 +264,10 @@ public final class CDeclarations {
     }
 
     public static @Nullable String nameOf(PsiElement declaration) {
+        CDeclarationStub stub = stubOf(declaration);
+        if (stub != null) {
+            return stub.getName();
+        }
         PsiElement identifier = nameIdentifier(declaration);
         return identifier == null ? null : identifier.getText();
     }
@@ -231,6 +277,10 @@ public final class CDeclarations {
      * {@code using ns::name;}.
      */
     public static @Nullable String introducedName(PsiElement declaration) {
+        CDeclarationStub stub = stubOf(declaration);
+        if (stub != null) {
+            return stub.getName();
+        }
         if (usingOf(declaration) == Using.DECLARATION) {
             PsiElement last = CNameResolver.nameChainOf(declaration).last();
             return last == null ? null : last.getText();
@@ -424,6 +474,11 @@ public final class CDeclarations {
      * typedef declares.
      */
     public static void collectIntroduced(PsiElement child, List<PsiElement> into) {
+        CDeclarationStub stub = stubOf(child);
+        if (stub != null) {
+            collectIntroduced(stub, into);
+            return;
+        }
         if (child instanceof CPsiAccessorOwner) {
             for (PsiElement member = child.getFirstChild(); member != null; member = member.getNextSibling()) {
                 collectIntroduced(member, into);
@@ -465,9 +520,51 @@ public final class CDeclarations {
     }
 
     /**
+     * The same, of the stubs: an access section has none - its members are the class's children there - an anonymous
+     * namespace is one without a name, the aggregate of a typedef its child.
+     */
+    private static void collectIntroduced(CDeclarationStub stub, List<PsiElement> into) {
+        PsiElement psi = stub.getPsi();
+        if (stub.is(CDeclarationStub.USING_DECLARATION)) {
+            into.add(psi);
+            return;
+        }
+        if (stub.is(CDeclarationStub.USING_DIRECTIVE)) {
+            return;
+        }
+        if (psi instanceof CPsiNamespaceDeclaration && stub.getName() == null) {
+            for (StubElement<?> member : stub.getChildrenStubs()) {
+                if (member instanceof CDeclarationStub declaration) {
+                    collectIntroduced(declaration, into);
+                }
+            }
+            return;
+        }
+        if (stub.getName() != null) {
+            into.add(psi);
+        }
+        if (psi instanceof CPsiEnum && !stub.is(CDeclarationStub.SCOPED_ENUM)) {
+            for (StubElement<?> constant : stub.getChildrenStubs()) {
+                into.add(constant.getPsi());
+            }
+        }
+        else if (psi instanceof CPsiTypeDeclaration) {
+            for (StubElement<?> inner : stub.getChildrenStubs()) {
+                if (inner instanceof CDeclarationStub declaration && isAggregate(declaration.getPsi())) {
+                    collectIntroduced(declaration, into);
+                }
+            }
+        }
+    }
+
+    /**
      * {@code enum class E} and {@code enum struct E}: the constants are reached through {@code E::}.
      */
     public static boolean isScopedEnum(CPsiEnum element) {
+        CDeclarationStub stub = stubOf(element);
+        if (stub != null) {
+            return stub.is(CDeclarationStub.SCOPED_ENUM);
+        }
         ASTNode node = element.getNode();
         return node.findChildByType(CPsiTokens.CLASS_KEYWORD) != null || node.findChildByType(CPsiTokens.STRUCT_KEYWORD) != null;
     }
@@ -478,6 +575,22 @@ public final class CDeclarations {
      */
     public static List<PsiElement> ownMembersOf(PsiElement owner) {
         List<PsiElement> members = new ArrayList<>();
+        StubElement<?> ownerStub = owner instanceof PsiFileImpl file ? file.getStub() : stubOf(owner);
+        if (ownerStub != null) {
+            // the declarations of the stubs: the file - a header resolve looks into - is not parsed for them
+            if (owner instanceof CPsiEnum) {
+                for (StubElement<?> constant : ownerStub.getChildrenStubs()) {
+                    members.add(constant.getPsi());
+                }
+                return members;
+            }
+            for (StubElement<?> child : ownerStub.getChildrenStubs()) {
+                if (child instanceof CDeclarationStub declaration) {
+                    collectIntroduced(declaration, members);
+                }
+            }
+            return members;
+        }
         if (owner instanceof CPsiEnum enumElement) {
             members.addAll(List.of(enumElement.getConstants()));
             return members;
@@ -516,12 +629,40 @@ public final class CDeclarations {
         return null;
     }
 
-    static <T> @Nullable T childOfType(PsiElement element, Class<T> type) {
+    public static <T> @Nullable T childOfType(PsiElement element, Class<T> type) {
         for (PsiElement child = element.getFirstChild(); child != null; child = child.getNextSibling()) {
             if (type.isInstance(child)) {
                 return type.cast(child);
             }
         }
         return null;
+    }
+
+    /**
+     * The tokens of {@code node} as the parser saw them - those its macros expanded to, not the macros nor the
+     * directives - separated by spaces: text a light tree of it is parsed of.
+     */
+    public static void appendExpandedTokens(ASTNode node, StringBuilder builder) {
+        PsiElement psi = node.getPsi();
+        if (psi instanceof OuterLanguageElement || node.getElementType() == CPreprocessorElementTypes.MACRO_INVOCATION
+            || psi instanceof PsiComment) {
+            return;
+        }
+        if (psi instanceof ForeignLeafPsiElement foreign) {
+            builder.append(' ').append(foreign.getForeignType().getValue());
+            return;
+        }
+        if (psi instanceof PsiWhiteSpace) {
+            builder.append(' ');
+            return;
+        }
+        ASTNode first = node.getFirstChildNode();
+        if (first == null) {
+            builder.append(' ').append(node.getChars());
+            return;
+        }
+        for (ASTNode child = first; child != null; child = child.getTreeNext()) {
+            appendExpandedTokens(child, builder);
+        }
     }
 }

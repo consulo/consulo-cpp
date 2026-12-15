@@ -104,6 +104,8 @@ ESCAPE_SEQUENCE=\\[^\r\n]
 <YYINITIAL> {DIRECTIVE_START}"endif" { return CPreprocessorTokenTypes.S_ENDIF_KEYWORD; }
 <YYINITIAL> {DIRECTIVE_START}"else" { return CPreprocessorTokenTypes.S_ELSE_KEYWORD; }
 <YYINITIAL> {DIRECTIVE_START}"pragma" { return CPreprocessorTokenTypes.S_PRAGMA_KEYWORD; }
+// directives which mean nothing to the C parse - taken out of the text as a pragma is
+<YYINITIAL> {DIRECTIVE_START}("error"|"warning"|"line"|"ident"|"sccs"|"assert"|"unassert") { return CPreprocessorTokenTypes.S_PRAGMA_KEYWORD; }
 <YYINITIAL> {DIRECTIVE_START}"undef" { return CPreprocessorTokenTypes.S_UNDEF_KEYWORD; }
 <YYINITIAL> {DIRECTIVE_START}"elif" { return CPreprocessorTokenTypes.S_ELIF_KEYWORD; }
 <YYINITIAL> {DIRECTIVE_START}"if" { return CPreprocessorTokenTypes.S_IF_KEYWORD; }

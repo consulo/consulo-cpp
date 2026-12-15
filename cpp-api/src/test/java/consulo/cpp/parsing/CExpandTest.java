@@ -60,6 +60,15 @@ public class CExpandTest extends CParsingBaseTest {
     }
 
     /**
+     * {@code #error}, {@code #warning} and {@code #line} are directives, not C; {@code #include MACRO(args)} is an include
+     * whose name the macros make - Unreal's {@code COMPILED_PLATFORM_HEADER(Platform.h)}.
+     */
+    @Test
+    public void testErrorAndComputedInclude(Context context) throws Exception {
+        doTest(context, null);
+    }
+
+    /**
      * Qt's Q_DECLARE_STRONGLY_ORDERED_LITERAL_TYPE: an overloaded macro whose helpers take empty, commented arguments,
      * one with its parameters continued over lines
      */

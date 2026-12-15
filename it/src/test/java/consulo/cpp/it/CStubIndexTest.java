@@ -33,6 +33,11 @@ import consulo.it.AllowLogError;
 import consulo.it.HeadlessApplicationExtension;
 import consulo.language.icon.IconDescriptorUpdaters;
 import consulo.language.impl.psi.PsiFileImpl;
+import consulo.language.psi.PsiElement;
+import consulo.language.psi.PsiReference;
+import consulo.language.psi.PsiErrorElement;
+import consulo.language.psi.util.PsiTreeUtil;
+import consulo.language.impl.DebugUtil;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.PsiManager;
 import consulo.language.psi.stub.StubIndex;
@@ -128,16 +133,26 @@ public class CStubIndexTest {
 
         ReadAction.run(() -> {
             GlobalSearchScope scope = GlobalSearchScope.fileScope(project, file);
-            Collection<String> types = StubIndex.getInstance().getAllKeys(CStubIndexKeys.TYPE_BY_NAME, project);
-            assertTrue(types.containsAll(List.of("Point", "Color", "Location", "Area", "Made", "Enabled")), types.toString());
+            List<String> missingTypes = new ArrayList<>();
+            for (String type : List.of("Point", "Color", "Location", "Area", "Made", "Enabled")) {
+                if (StubIndex.getElements(CStubIndexKeys.TYPE_BY_NAME, type, project, scope, CPsiNameElementOwner.class).isEmpty()) {
+                    missingTypes.add(type);
+                }
+            }
+            assertTrue(missingTypes.isEmpty(), () -> "types not indexed: " + missingTypes);
             // the keys are of every project indexed: what is not declared is looked up in the file
             assertTrue(StubIndex.getElements(CStubIndexKeys.TYPE_BY_NAME, "Disabled", project, scope, CPsiNameElementOwner.class).isEmpty(),
                 "the #else branch is not compiled with FEATURE");
             assertTrue(StubIndex.getElements(CStubIndexKeys.TYPE_BY_NAME, "Local", project, scope, CPsiNameElementOwner.class).isEmpty(),
                 "a class in a function body has no stub");
 
-            Collection<String> symbols = StubIndex.getInstance().getAllKeys(CStubIndexKeys.SYMBOL_BY_NAME, project);
-            assertTrue(symbols.containsAll(List.of("geo", "Point", "x", "move", "Red", "Green", "main")), symbols.toString());
+            List<String> missingSymbols = new ArrayList<>();
+            for (String symbol : List.of("geo", "Point", "x", "move", "Red", "Green", "main")) {
+                if (StubIndex.getElements(CStubIndexKeys.SYMBOL_BY_NAME, symbol, project, scope, CPsiNameElementOwner.class).isEmpty()) {
+                    missingSymbols.add(symbol);
+                }
+            }
+            assertTrue(missingSymbols.isEmpty(), () -> "symbols not indexed: " + missingSymbols);
 
             PsiFile psiFile = PsiManager.getInstance(project).findFile(file);
             assertNotNull(psiFile);
@@ -186,10 +201,12 @@ public class CStubIndexTest {
             assertTrue(stubOf(project, scope, "fixed").isConstant(), "a const pointer");
             assertFalse(((PsiFileImpl) cFile).isContentsLoaded(), "the marks come of the stubs");
 
-            // the tree, parsed now, is bound to the elements found of the stubs
+            // the offset navigation opens is of the stub; the tree, parsed now, is bound to the elements found of the stubs
             int offset = point.getTextOffset();
-            assertTrue(((PsiFileImpl) cFile).isContentsLoaded());
+            assertFalse(((PsiFileImpl) cFile).isContentsLoaded());
             assertEquals(SOURCE.indexOf("Point {"), offset);
+            assertEquals("Point", point.getNameIdentifier().getText());
+            assertTrue(((PsiFileImpl) cFile).isContentsLoaded());
             assertEquals("Point", point.getNameIdentifier().getText());
             for (String member : List.of("hidden", "guarded", "x", "value", "main", "counter", "length", "Sealed", "limit", "label", "fixed")) {
                 CPsiNamedStubElementImpl element = single(StubIndex.getElements(CStubIndexKeys.SYMBOL_BY_NAME, member, project, scope, CPsiNameElementOwner.class));
@@ -201,6 +218,124 @@ public class CStubIndexTest {
 
             CPsiNamedStubElementImpl made = single(StubIndex.getElements(CStubIndexKeys.TYPE_BY_NAME, "Made", project, scope, CPsiNameElementOwner.class));
             assertEquals("Made", made.getName());
+        });
+    }
+
+    /**
+     * What a click on a name of a header resolves to is of the header's stubs: the header is not parsed, and the target
+     * opens where its name is.
+     */
+    @Test
+    public void resolveIntoHeaderWithoutParsingIt(Application application, ProjectManager projectManager) throws Exception {
+        Path directory = Files.createTempDirectory("consulo-cpp-it-stubs-resolve");
+        String header = """
+            #pragma once
+            #define DECLARE_STRUCT(Name) struct Name { int value; };
+            namespace game {
+            class Actor {
+            public:
+                int health;
+                void tick(float delta);
+            };
+            inline namespace v1 {
+            struct Pawn {};
+            }
+            enum Team { Red, Blue };
+            class World {
+            public:
+                int time;
+            };
+            World* getWorld();
+            extern Actor gActor;
+            template <typename T>
+            struct Box {
+                T value;
+                T get() const;
+            };
+            struct Derived : Actor {
+                using Actor::tick;
+            };
+            extern Box<Actor> gBox;
+            extern Derived gDerived;
+            }
+            DECLARE_STRUCT(Made)
+            using namespace game;
+            """;
+        String source = """
+            #include "actor.h"
+            void run() {
+                Actor actor;
+                game::Pawn pawn;
+                Made made;
+                Team team = Blue;
+                getWorld()->time;
+                gActor.health;
+                gBox.value.health;
+                gBox.get().health;
+                gDerived.tick(1.0f);
+            }
+            """;
+        Files.writeString(directory.resolve("actor.h"), header);
+        Files.writeString(directory.resolve("main.cpp"), source);
+
+        Project project = openProject(application, projectManager, directory, Map.of());
+        VirtualFile headerFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(directory.resolve("actor.h"));
+        VirtualFile sourceFile = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(directory.resolve("main.cpp"));
+        assertNotNull(headerFile);
+        assertNotNull(sourceFile);
+
+        ReadAction.run(() -> {
+            PsiFile headerC = PsiManager.getInstance(project).findFile(headerFile).getViewProvider().getPsi(CLanguage.INSTANCE);
+            PsiFile sourceC = PsiManager.getInstance(project).findFile(sourceFile).getViewProvider().getPsi(CLanguage.INSTANCE);
+            String text = sourceC.getText();
+            for (String[] use : new String[][]{{"Actor actor", "Actor {"}, {"Pawn pawn", "Pawn {"}, {"Made made", "Made)"}, {"Blue;", "Blue }"}, {"time;", "time;"}, {"health;", "health;"}, {"value.health", "value;\n    T get"}, {"health;\n    gBox.get", "health;"},
+                {"get().health", "get() const"}, {"health;\n    gDerived", "health;"}, {"tick(1.0f)", "tick(float"}}) {
+                PsiReference reference = sourceC.findReferenceAt(text.indexOf(use[0]));
+                assertNotNull(reference, use[0]);
+                PsiElement target = reference.resolve();
+                assertNotNull(target, () -> "resolves: " + use[0]);
+                assertEquals(headerC, target.getContainingFile(), use[0]);
+                // where navigation opens it: of the stub
+                assertEquals(header.indexOf(use[1]), target.getTextOffset(), use[0]);
+                assertFalse(((PsiFileImpl) headerC).isContentsLoaded(), "the header is not parsed to resolve " + use[0]);
+            }
+        });
+    }
+
+    /**
+     * {@code #include COMPILED_PLATFORM_HEADER(Platform.h)} of Unreal reaches {@code Linux/LinuxPlatform.h}: its macros are
+     * defined after it, and what it declares resolves.
+     */
+    @Test
+    public void computedIncludeIsFollowed(Application application, ProjectManager projectManager) throws Exception {
+        Path directory = Files.createTempDirectory("consulo-cpp-it-computed-include");
+        Files.createDirectories(directory.resolve("Linux"));
+        Files.writeString(directory.resolve("Linux/LinuxPlatform.h"), "#define PLATFORM_DESKTOP 1\nstruct FLinuxPlatformTypes {};\n");
+        String source = """
+            #define UE_PRIVATE_JOIN(A, B) A##B
+            #define UE_JOIN(A, B) UE_PRIVATE_JOIN(A, B)
+            #define UE_PRIVATE_STRINGIZE(X) #X
+            #define UE_STRINGIZE(X) UE_PRIVATE_STRINGIZE(X)
+            #define PLATFORM_HEADER_NAME UBT_COMPILED_PLATFORM
+            #define COMPILED_PLATFORM_HEADER(Suffix) UE_STRINGIZE(UE_JOIN(PLATFORM_HEADER_NAME/PLATFORM_HEADER_NAME, Suffix))
+            #include COMPILED_PLATFORM_HEADER(Platform.h)
+            #ifndef PLATFORM_DESKTOP
+            	#error "PLATFORM_DESKTOP must be defined"
+            #endif
+            FLinuxPlatformTypes types;
+            """;
+        Files.writeString(directory.resolve("Platform.h"), source);
+        Project project = openProject(application, projectManager, directory, Map.of("UBT_COMPILED_PLATFORM", "Linux"));
+        VirtualFile file = LocalFileSystem.getInstance().refreshAndFindFileByNioFile(directory.resolve("Platform.h"));
+        assertNotNull(file);
+        ReadAction.run(() -> {
+            PsiFile cFile = PsiManager.getInstance(project).findFile(file).getViewProvider().getPsi(CLanguage.INSTANCE);
+            assertTrue(PsiTreeUtil.findChildrenOfType(cFile, PsiErrorElement.class).isEmpty(), () -> DebugUtil.psiToString(cFile, true));
+            PsiReference reference = cFile.findReferenceAt(source.indexOf("FLinuxPlatformTypes types"));
+            assertNotNull(reference);
+            PsiElement target = reference.resolve();
+            assertNotNull(target, "the type of the computed include resolves");
+            assertEquals("LinuxPlatform.h", target.getContainingFile().getName());
         });
     }
 

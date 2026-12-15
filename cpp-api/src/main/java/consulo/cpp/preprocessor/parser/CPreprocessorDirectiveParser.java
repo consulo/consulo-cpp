@@ -71,6 +71,13 @@ public class CPreprocessorDirectiveParser extends CPreprocessorParserHelper {
         IElementType nextElement = builder.lookAhead(1);
 
         if (nextElement != STRING_LITERAL && nextElement != STRING_INCLUDE_LITERAL) {
+            // #include MACRO(args): the name is what the macros make of the rest of the line
+            if (nextElement == IDENTIFIER) {
+                skipToLineEnd(builder);
+                marker.done(CPreprocessorElementTypes.COMPUTED_INCLUDE);
+                skipLines(builder);
+                return;
+            }
             builder.error("Incorrect include name");
         }
         else {

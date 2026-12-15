@@ -15,6 +15,8 @@
  */
 package consulo.cpp.lang.psi.resolve;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiPolyVariantReference;
 import consulo.language.psi.ResolveResult;
@@ -76,6 +78,19 @@ public final class CResolveProcessor implements PsiScopeProcessor {
      */
     private boolean executeUsingDeclaration(PsiElement usingDeclaration, ResolveState state) {
         if (myName != null && !myName.equals(CDeclarations.introducedName(usingDeclaration))) {
+            return true;
+        }
+        CDeclarationStub stub = CDeclarations.stubOf(usingDeclaration);
+        if (stub != null) {
+            // of the stub: what it names, looked up where it is - not its tree
+            PsiElement around = usingDeclaration.getParent();
+            if (stub.getTarget() != null && around != null) {
+                for (PsiElement target : CNameResolver.resolvePath(around, stub.getTarget(), CDeclarationKind.ALL, ResolveState.initial())) {
+                    if (target != usingDeclaration && !execute(target, state)) {
+                        return false;
+                    }
+                }
+            }
             return true;
         }
         if (usingDeclaration.getReference() instanceof PsiPolyVariantReference reference) {

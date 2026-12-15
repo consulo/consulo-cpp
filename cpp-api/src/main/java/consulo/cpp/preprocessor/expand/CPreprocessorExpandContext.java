@@ -57,4 +57,10 @@ public interface CPreprocessorExpandContext {
      * read once per expansion, however often it is included.
      */
     void include(String path, boolean system);
+
+    /**
+     * {@code #include MACRO(args)}: includes what the macros of {@code tokens} make - a quoted or an angled name.
+     */
+    default void includeComputed(String tokens) {
+    }
 }

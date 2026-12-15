@@ -134,12 +134,13 @@ public final class COverloads {
      * {@code int f();} of C before C23: a declaration without a prototype, which says nothing of the parameters.
      */
     private static boolean isUnprototyped(PsiElement function) {
-        CPsiParameterList list = CDeclarations.childOfType(function, CPsiParameterList.class);
-        if (list == null || CDeclarations.childOfType(list, CPsiParameter.class) != null) {
+        CLanguageVersion version = CLanguageVersions.of(function);
+        if (version.isCpp()) {
             return false;
         }
-        CLanguageVersion version = CLanguageVersions.of(function);
-        return !version.isCpp();
+        PsiElement light = CLightDeclarations.of(function);
+        CPsiParameterList list = CDeclarations.childOfType(light != null ? light : function, CPsiParameterList.class);
+        return list != null && CDeclarations.childOfType(list, CPsiParameter.class) == null;
     }
 
     private static Candidate rankOne(PsiElement function, List<CType> arguments, List<Boolean> nullConstants, @Nullable CType receiver,

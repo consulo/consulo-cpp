@@ -57,10 +57,43 @@ public final class CIncludeWalker {
 
     private static final Key<DirectIncludes> DIRECT_INCLUDES = Key.create("CIncludeWalker.directIncludes");
 
-    private record ResolvedIncludes(long stamp, long structureStamp, List<VirtualFile> roots, List<VirtualFile> files) {
+    private record ResolvedIncludes(long stamp, long structureStamp, int computedCount, List<VirtualFile> roots, List<VirtualFile> files) {
     }
 
     private static final Key<ResolvedIncludes> RESOLVED_INCLUDES = Key.create("CIncludeWalker.resolvedIncludes");
+
+    /**
+     * The names {@code #include MACRO(args)} of a file came to while it was expanded, for this content of it: the text of
+     * the file does not tell them.
+     */
+    private record ComputedIncludes(long stamp, Set<String> names) {
+    }
+
+    private static final Key<ComputedIncludes> COMPUTED_INCLUDES = Key.create("CIncludeWalker.computedIncludes");
+
+    /**
+     * Records that a computed include of {@code file} named {@code name} - what the expander made of its macros.
+     */
+    public static void noteComputedInclude(VirtualFile file, String name) {
+        long stamp = file.getModificationStamp();
+        while (true) {
+            ComputedIncludes known = file.getUserData(COMPUTED_INCLUDES);
+            if (known != null && known.stamp() == stamp && known.names().contains(name)) {
+                return;
+            }
+            Set<String> names = new java.util.LinkedHashSet<>(known != null && known.stamp() == stamp ? known.names() : Set.of());
+            names.add(name);
+            ComputedIncludes updated = new ComputedIncludes(stamp, Set.copyOf(names));
+            if (((consulo.util.dataholder.UserDataHolderEx) file).replace(COMPUTED_INCLUDES, known, updated)) {
+                return;
+            }
+        }
+    }
+
+    private static Set<String> computedIncludesOf(VirtualFile file) {
+        ComputedIncludes known = file.getUserData(COMPUTED_INCLUDES);
+        return known == null || known.stamp() != file.getModificationStamp() ? Set.of() : known.names();
+    }
 
     private CIncludeWalker() {
     }
@@ -167,20 +200,24 @@ public final class CIncludeWalker {
     public static List<VirtualFile> resolvedIncludesOf(VirtualFile file, List<VirtualFile> includeRoots) {
         long stamp = file.getModificationStamp();
         long structureStamp = VirtualFileManager.getInstance().getStructureModificationCount();
+        Set<String> computed = computedIncludesOf(file);
         ResolvedIncludes cached = file.getUserData(RESOLVED_INCLUDES);
-        if (cached != null && cached.stamp() == stamp && cached.structureStamp() == structureStamp && cached.roots().equals(includeRoots)) {
+        if (cached != null && cached.stamp() == stamp && cached.structureStamp() == structureStamp && cached.computedCount() == computed.size()
+            && cached.roots().equals(includeRoots)) {
             return cached.files();
         }
 
+        List<String> names = new ArrayList<>(directIncludesOf(file));
+        names.addAll(computed);
         List<VirtualFile> files = new ArrayList<>();
-        for (String includeName : directIncludesOf(file)) {
+        for (String includeName : names) {
             VirtualFile included = resolve(includeName, file, includeRoots);
             if (included != null) {
                 files.add(included);
             }
         }
         List<VirtualFile> result = List.copyOf(files);
-        file.putUserData(RESOLVED_INCLUDES, new ResolvedIncludes(stamp, structureStamp, List.copyOf(includeRoots), result));
+        file.putUserData(RESOLVED_INCLUDES, new ResolvedIncludes(stamp, structureStamp, computed.size(), List.copyOf(includeRoots), result));
         return result;
     }
 

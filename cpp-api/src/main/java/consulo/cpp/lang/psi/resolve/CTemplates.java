@@ -15,6 +15,8 @@
  */
 package consulo.cpp.lang.psi.resolve;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+
 import consulo.cpp.lang.psi.CPsiTokens;
 import consulo.language.ast.IElementType;
 import consulo.language.psi.PsiComment;
@@ -50,6 +52,14 @@ public final class CTemplates {
      */
     public static List<Parameter> parametersOf(PsiElement declaration) {
         List<Parameter> parameters = new ArrayList<>();
+        // a declaration of the stubs without a template head has none: its file is not parsed to tell
+        CDeclarationStub stub = CDeclarations.stubOf(declaration);
+        if (stub != null) {
+            // of the stub: none, or those of a light copy of its heads - the same elements every time, which is what a T
+            // means and what a template argument is substituted for
+            PsiElement anchor = stub.is(CDeclarationStub.TEMPLATE) ? CLightDeclarations.templateAnchorOf(declaration) : null;
+            return anchor == null ? parameters : parametersOf(anchor);
+        }
         PsiElement end = previousSignificant(declaration);
         // template <typename T, typename C = less<T>> ends with the >> of the default and of the head
         while (end != null && (end.getNode().getElementType() == CPsiTokens.GT || end.getNode().getElementType() == CPsiTokens.GTGT)) {
@@ -61,6 +71,39 @@ public final class CTemplates {
             end = previousSignificant(keyword);
         }
         return parameters;
+    }
+
+    /**
+     * The template heads right before {@code declaration} as the parser saw them - {@code template <typename T>
+     * template <class U>} - for a stub to keep; null for a declaration of no template.
+     */
+    public static @Nullable String headsText(PsiElement declaration) {
+        PsiElement first = null;
+        PsiElement last = null;
+        PsiElement end = previousSignificant(declaration);
+        while (end != null && (end.getNode().getElementType() == CPsiTokens.GT || end.getNode().getElementType() == CPsiTokens.GTGT)) {
+            PsiElement keyword = headStart(end);
+            if (keyword == null) {
+                break;
+            }
+            if (last == null) {
+                last = end;
+            }
+            first = keyword;
+            end = previousSignificant(keyword);
+        }
+        if (first == null) {
+            return null;
+        }
+        StringBuilder builder = new StringBuilder();
+        for (PsiElement element = first; element != null; element = element.getNextSibling()) {
+            CDeclarations.appendExpandedTokens(element.getNode(), builder);
+            if (element == last) {
+                break;
+            }
+        }
+        String text = builder.toString().trim();
+        return text.isEmpty() ? null : text;
     }
 
     /**

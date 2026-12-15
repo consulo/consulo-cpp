@@ -100,7 +100,7 @@ public record CType(Builtin builtin, @Nullable PsiElement declaration, int point
      * A template parameter left as it is - in a template, or deduced at a call.
      */
     public boolean isTemplateParameter() {
-        return builtin == Builtin.DECLARED && declaration != null && declaration.getFirstChild() == null;
+        return builtin == Builtin.DECLARED && declaration != null && CDeclarations.isTemplateParameter(declaration);
     }
 
     public boolean isArithmeticValue() {

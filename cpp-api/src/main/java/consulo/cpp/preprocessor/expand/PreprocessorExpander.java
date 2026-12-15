@@ -419,6 +419,42 @@ public class PreprocessorExpander {
         public boolean isDefined(String name) {
             return myDefines.containsKey(name);
         }
+
+        @Override
+        public void includeComputed(String tokens) {
+            List<CMacroToken> expanded = expand(new ExpandedMacro(myLanguageVersion, "#include", null, null, tokens), null);
+            if (expanded.isEmpty()) {
+                return;
+            }
+            StringBuilder name = new StringBuilder();
+            boolean system = false;
+            if (expanded.size() == 1 && expanded.get(0).type() == CPsiTokens.STRING_LITERAL) {
+                String text = expanded.get(0).text();
+                if (text.length() < 2) {
+                    return;
+                }
+                name.append(text, 1, text.length() - 1);
+            }
+            else if (expanded.get(0).type() == CPsiTokens.LT && expanded.get(expanded.size() - 1).type() == CPsiTokens.GT) {
+                system = true;
+                for (CMacroToken token : expanded.subList(1, expanded.size() - 1)) {
+                    name.append(token.text());
+                }
+            }
+            else {
+                return;
+            }
+            // a stringized name keeps the spaces between its tokens: Linux / LinuxPlatform . h - a path has none
+            String path = name.toString().replaceAll("\\s+", "");
+            if (!path.isEmpty()) {
+                // the file's includes are read of its text elsewhere: what this one names is told
+                VirtualFile source = sourceFile(myPreprocessorFile);
+                if (source != null && !(source instanceof LightVirtualFileBase)) {
+                    CIncludeWalker.noteComputedInclude(source, path);
+                }
+                include(path, system);
+            }
+        }
     }
 
     /**

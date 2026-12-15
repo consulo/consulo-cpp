@@ -68,7 +68,7 @@ public class CFileElementType extends IStubFileElementType<PsiFileStub<PsiFile>>
 
     @Override
     public int getStubVersion() {
-        return 5;
+        return 12;
     }
 
     @Override

@@ -15,6 +15,10 @@
  */
 package consulo.cpp.lang.psi.resolve;
 
+import consulo.cpp.lang.psi.stub.CDeclarationStub;
+import consulo.language.impl.psi.PsiFileImpl;
+import consulo.language.psi.stub.StubElement;
+
 import consulo.application.progress.ProgressManager;
 import consulo.cpp.lang.psi.*;
 import consulo.language.ast.IElementType;
@@ -171,6 +175,24 @@ public final class CScopes {
         if (lastParent == null) {
             return true;
         }
+        CDeclarationStub stub = CDeclarations.stubOf(function);
+        if (stub != null) {
+            // a function of the stubs, reached from the light copy of its declaration: its template parameters, and the
+            // class its qualified name - void Outer::Inner::f() - names, not its tree
+            if (!processTemplateParameters(function, processor, state)) {
+                return false;
+            }
+            PsiElement around = function.getParent();
+            PsiElement owner = stub.getQualifier() == null || around == null ? null
+                : CNameResolver.scopeOf(CNameResolver.resolvePathFirst(around, stub.getQualifier(), CDeclarationKind.SCOPES, ResolveState.initial()));
+            for (PsiElement scope = owner; scope != null && !(scope instanceof PsiFile); scope = scope.getParent()) {
+                if ((scope == owner || scope instanceof CPsiNamespaceDeclaration || CDeclarations.isAggregate(scope))
+                    && !processMembers(scope, processor, state)) {
+                    return false;
+                }
+            }
+            return true;
+        }
         if (lastParent instanceof CPsiTypeRef || lastParent instanceof CPsiDoubleColonTypeRef) {
             return processTemplateParameters(function, processor, state);
         }
@@ -275,7 +297,10 @@ public final class CScopes {
             return true;
         }
         for (PsiElement directive : directives) {
-            PsiElement namespace = CNameResolver.resolveFirst(directive);
+            CDeclarationStub stub = CDeclarations.stubOf(directive);
+            PsiElement namespace = stub != null && stub.getTarget() != null
+                ? CNameResolver.resolvePathFirst(directive, stub.getTarget(), CDeclarationKind.NAMESPACES, CNameResolver.NO_DIRECTIVES)
+                : CNameResolver.resolveFirst(directive);
             if (namespace instanceof CPsiNamespaceDeclaration && !offerAll(namespaceCandidates(namespace, processor, state), processor, state)) {
                 return false;
             }
@@ -289,6 +314,15 @@ public final class CScopes {
 
     private static List<PsiElement> directivesAmong(PsiElement scope) {
         List<PsiElement> directives = new ArrayList<>();
+        StubElement<?> scopeStub = scope instanceof PsiFileImpl file ? file.getStub() : CDeclarations.stubOf(scope);
+        if (scopeStub != null) {
+            for (StubElement<?> child : scopeStub.getChildrenStubs()) {
+                if (child instanceof CDeclarationStub declaration && declaration.is(CDeclarationStub.USING_DIRECTIVE)) {
+                    directives.add(declaration.getPsi());
+                }
+            }
+            return directives;
+        }
         for (PsiElement child = scope.getFirstChild(); child != null; child = child.getNextSibling()) {
             if (CDeclarations.usingOf(child) == CDeclarations.Using.DIRECTIVE) {
                 directives.add(child);
@@ -350,6 +384,19 @@ public final class CScopes {
         }
         if (templateOwner != null && !processTemplateParameters(templateOwner, processor, state)) {
             return false;
+        }
+        CDeclarationStub scopeStub = CDeclarations.stubOf(scope);
+        if (scopeStub != null) {
+            // the bases of the stub: their names, looked up in the scope around the class - not in the class, whose
+            // lookup goes through its bases
+            PsiElement around = scope.getParent();
+            for (String baseName : around == null ? List.<String>of() : scopeStub.getBases()) {
+                PsiElement base = CNameResolver.resolvePathFirst(around, baseName, CDeclarationKind.TYPES, ResolveState.initial());
+                if (base != null && !processMembers(base, processor, state, visited, depth + 1, null)) {
+                    return false;
+                }
+            }
+            return true;
         }
         CPsiSuperClassList superClassList = CDeclarations.childOfType(scope, CPsiSuperClassList.class);
         if (superClassList != null) {
@@ -511,7 +558,7 @@ public final class CScopes {
 
     private static Map<List<String>, Map<String, List<PsiElement>>> buildNamespaceMaps(PsiFile file) {
         Map<List<String>, List<PsiElement>> members = new LinkedHashMap<>();
-        for (CPsiNamespaceDeclaration block : PsiTreeUtil.findChildrenOfType(file, CPsiNamespaceDeclaration.class)) {
+        for (CPsiNamespaceDeclaration block : namespaceBlocksOf(file)) {
             members.computeIfAbsent(namespacePath(block), key -> new ArrayList<>()).addAll(CDeclarations.ownMembersOf(block));
         }
         Map<List<String>, Map<String, List<PsiElement>>> maps = new LinkedHashMap<>();
@@ -531,12 +578,34 @@ public final class CScopes {
         List<String> path = namespacePath(namespace);
         List<PsiElement> members = new ArrayList<>();
         PsiFile file = namespace.getContainingFile();
-        for (CPsiNamespaceDeclaration block : PsiTreeUtil.findChildrenOfType(file, CPsiNamespaceDeclaration.class)) {
+        for (CPsiNamespaceDeclaration block : namespaceBlocksOf(file)) {
             if (block == namespace || path.equals(namespacePath(block))) {
                 members.addAll(CDeclarations.ownMembersOf(block));
             }
         }
         return byName(members);
+    }
+
+    /**
+     * Every namespace block of a file: of its stubs while it is not parsed - a header resolve looks into.
+     */
+    private static List<CPsiNamespaceDeclaration> namespaceBlocksOf(PsiFile file) {
+        StubElement<?> fileStub = file instanceof PsiFileImpl impl ? impl.getStub() : null;
+        if (fileStub == null) {
+            return new ArrayList<>(PsiTreeUtil.findChildrenOfType(file, CPsiNamespaceDeclaration.class));
+        }
+        List<CPsiNamespaceDeclaration> blocks = new ArrayList<>();
+        collectNamespaceBlocks(fileStub, blocks);
+        return blocks;
+    }
+
+    private static void collectNamespaceBlocks(StubElement<?> stub, List<CPsiNamespaceDeclaration> into) {
+        for (StubElement<?> child : stub.getChildrenStubs()) {
+            if (child.getPsi() instanceof CPsiNamespaceDeclaration namespace) {
+                into.add(namespace);
+                collectNamespaceBlocks(child, into);
+            }
+        }
     }
 
     /**

@@ -54,11 +54,16 @@ public class CPsiNamedStubElementImpl extends StubBasedPsiElementBase<CDeclarati
 
     /**
      * The parent in the tree: a member's stub parent is its class, its tree parent the access section it is in, and
-     * resolve walks the tree.
+     * resolve walks the tree - while the file is parsed.
      */
     @RequiredReadAction
     @Override
     public PsiElement getParent() {
+        // of the stubs while the file is not parsed: the class of a member - the access section it is in has no stub,
+        // and scopes look through sections
+        if (getStub() != null) {
+            return super.getParent();
+        }
         return SourceTreeToPsiMap.treeElementToPsi(getNode().getTreeParent());
     }
 
@@ -88,6 +93,11 @@ public class CPsiNamedStubElementImpl extends StubBasedPsiElementBase<CDeclarati
     @RequiredReadAction
     @Override
     public int getTextOffset() {
+        // of the stub while the file is not parsed: navigation opens the file there without building its tree
+        CDeclarationStub stub = getStub();
+        if (stub != null && stub.getNameOffset() >= 0) {
+            return stub.getNameOffset();
+        }
         return CDeclarationPsi.textOffset(this, getNameIdentifier(), super.getTextOffset());
     }
 
